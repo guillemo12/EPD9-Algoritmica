@@ -251,6 +251,16 @@ public final class VisualizadorMapa {
         }
     }
 
+    /**
+     * Comprueba si un par de coordenadas {@code (f, c)} pertenece a los límites
+     * válidos de una matriz cuadrada de lado {@code n}.
+     *
+     * @param f índice de fila a comprobar.
+     * @param c índice de columna a comprobar.
+     * @param n dimensión {@code N} del mapa cuadrado.
+     * @return {@code true} si {@code 0 <= f < n} y {@code 0 <= c < n};
+     *         {@code false} en caso contrario.
+     */
     private static boolean enRango(int f, int c, int n) {
         return f >= 0 && f < n && c >= 0 && c < n;
     }
