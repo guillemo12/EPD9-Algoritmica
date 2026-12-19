@@ -1,31 +1,18 @@
-import java.io.IOException;
-
 /**
  * Problema 2 de la EPD 9: Los Corredores Vigilados por Anya.
  *
  * Determina la interseccion de las celdas de todas las rutas simples de coste minimo
- * desde (0,0) hasta (N-1,N-1), incluyendo inicio y destino (las intensidades 0 no
- * permiten repetir celdas).
+ * desde (0,0) hasta (N-1,N-1), incluyendo inicio y destino. Las intensidades 0 no
+ * autorizan repetir celdas.
  *
- * Se mantienen unicamente los dos metodos exactos necesarios para la comparativa:
- * 1. resolverSinPoda: backtracking exhaustivo (referencia exacta).
- *    Solo puede ser ligeramente mas rapido en mapas muy pequenos (N = 2 o 3),
- *    donde el arbol es minusculo y no compensa calcular cotas ni ordenar vecinos.
+ * Metodos principales:
+ * 1. resolverSinPoda: backtracking exhaustivo (referencia exacta; solo ligeramente
+ *    mas rapido en mapas diminutos N = 2 o 3 por tener menor sobrecarga).
  * 2. resolverConPoda: backtracking hibrido con cota inicial voraz, ordenacion local
- *    de vecinos y poda exacta por cota inferior admisible Manhattan (metodo elegido).
- *    Es muy superior a partir de N >= 4 porque elimina ~98% de los estados explorados
- *    garantizando siempre la solucion exacta.
+ *    de vecinos y poda exacta por cota inferior admisible Manhattan (metodo elegido;
+ *    superior a partir de N >= 4 al eliminar ~98% de los estados explorados).
  */
 public class CorredoresVigilados {
-
-    /** Ruta del mapa oficial 4x4. */
-    private static final String RUTA_MAPA = "datos/mapa.csv";
-    /** Ruta del fichero con la posicion del alimento. */
-    private static final String RUTA_ALIMENTO = "datos/alimento.csv";
-    /** Ruta del fichero con las posiciones de las camaras. */
-    private static final String RUTA_CAMARAS = "datos/camaras.csv";
-    /** Ruta del CSV de salida con la comparativa del Problema 2. */
-    private static final String RUTA_COMPARACION = "datos/comparacion_p2.csv";
 
     /** Desplazamiento de filas: abajo, derecha, arriba, izquierda. */
     private static final int[] DF = {1, 0, -1, 0};
@@ -47,46 +34,6 @@ public class CorredoresVigilados {
     private static final int CALENTAMIENTO_JVM = 3;
     /** Vueltas cronometradas para calcular el minimo (vuelta menor) y la media. */
     private static final int VUELTAS_MEDICION = 20;
-
-    /**
-     * Metodo principal: carga los datos desde datos/, resuelve el mapa oficial 4x4,
-     * comprueba casos verificables y ejecuta la comparativa de tiempos (N = 2, 3, 4).
-     *
-     * @param args argumentos de entrada (no se usan)
-     */
-    public static void main(String[] args) {
-        try {
-            int[][] mapa = GestorCSV.leerMapaCuadrado(RUTA_MAPA);
-            int n = mapa.length;
-            int[] alimento = GestorCSV.leerCoordenadaUnica(RUTA_ALIMENTO, n);
-            int[][] camaras = GestorCSV.leerCamaras(RUTA_CAMARAS, n);
-
-            // Ejecutamos sin poda y con poda sobre el mapa oficial y verificamos igualdad
-            boolean[][] interSinPoda = new boolean[n][n];
-            long[] metSinPoda = resolverSinPoda(mapa, interSinPoda);
-
-            boolean[][] interConPoda = new boolean[n][n];
-            long[] metConPoda = resolverConPoda(mapa, interConPoda);
-
-            comprobarIgualdad(interSinPoda, metSinPoda, interConPoda, metConPoda, "mapa.csv (4x4)");
-
-            mostrarMapaResultado("Problema 2 (Mapa oficial 4x4) - Backtracking CON poda (elegido)",
-                    mapa, interConPoda, metConPoda, alimento, camaras);
-            mostrarMapaResultado("Problema 2 (Mapa oficial 4x4) - Backtracking SIN poda (referencia)",
-                    mapa, interSinPoda, metSinPoda, alimento, camaras);
-
-            // Instancias pequenas verificables (empates K > 1, ceros y N = 1)
-            ejecutarCasosDePrueba();
-
-            // Comparativa de escalabilidad (N = 2, 3, 4) con calentamiento JVM
-            ejecutarComparativaTiempos(mapa);
-
-        } catch (IOException | IllegalArgumentException e) {
-            System.err.println("Error en el Problema 2: " + e.getMessage());
-        }
-    }
-
-    // --- Validacion ---
 
     /**
      * Valida que el mapa sea cuadrado (N x N), no vacio y sin intensidades negativas.
@@ -116,10 +63,6 @@ public class CorredoresVigilados {
     /**
      * Enumera todos los caminos simples de (0,0) a (N-1,N-1) sin poda por coste,
      * acumulando la interseccion de las rutas optimas en O(N^2) de memoria auxiliar.
-     *
-     * Cuando es mejor: solo en mapas muy pequenos (N = 2 o 3), porque al no calcular
-     * cotas ni ordenar vecinos tiene menor sobrecarga por llamada. A partir de N >= 4
-     * explora exponencialmente mas estados que resolverConPoda.
      *
      * @param mapa matriz cuadrada de intensidades
      * @param interseccion matriz booleana donde se guarda la interseccion resultante
@@ -175,16 +118,12 @@ public class CorredoresVigilados {
         }
     }
 
-    // --- Metodo 2: Backtracking con poda admisible (metodo principal elegido) ---
+    // --- Metodo 2: Backtracking con poda admisible (metodo elegido) ---
 
     /**
      * Resuelve el problema de forma exacta mediante backtracking con cota superior
      * inicial (caminos en L + voraz), ordenacion local de vecinos y poda estricta
      * por cota inferior admisible Manhattan.
-     *
-     * Cuando es mejor: a partir de N >= 4 (y especialmente en mapas mayores), ya que
-     * reduce ~98% de los estados explorados sin perder ninguna ruta optima ni siquiera
-     * cuando existen empates o celdas con intensidad 0.
      *
      * @param mapa matriz cuadrada de intensidades
      * @param interseccion matriz booleana donde se guarda la interseccion resultante
@@ -210,8 +149,7 @@ public class CorredoresVigilados {
     }
 
     /**
-     * Recorrido recursivo con ordenacion local de vecinos y poda por cota inferior admisible:
-     * cotaRestante(nf, nc) = (distManhattan(nf, nc) - 1) * minMapa + mapa[N-1][N-1].
+     * Recorrido recursivo con ordenacion local de vecinos y poda por cota inferior admisible.
      *
      * @param mapa matriz de intensidades
      * @param f fila actual
@@ -233,7 +171,7 @@ public class CorredoresVigilados {
             return;
         }
 
-        // Guardamos los vecinos validos (hasta 4) y los ordenamos de menor a mayor intensidad
+        // Guardamos y ordenamos los vecinos validos (hasta 4) por menor intensidad
         int[] candF = new int[4];
         int[] candC = new int[4];
         int numCand = 0;
@@ -286,7 +224,7 @@ public class CorredoresVigilados {
         }
     }
 
-    // --- Verificacion y comparativa de tiempos ---
+    // --- Verificacion, visualizacion y generacion de filas para comparacion.csv ---
 
     /**
      * Comprueba que ambos metodos coinciden en coste minimo, numero K de rutas
@@ -314,9 +252,82 @@ public class CorredoresVigilados {
     }
 
     /**
-     * Ejecuta instancias pequenas verificables a mano (K = 2 empatadas, ceros y N = 1).
+     * Ejecuta el Problema 2 completo (mapa oficial 4x4, verificacion en instancia pequena
+     * y medicion de escalabilidad para N = 2, 3, 4) y devuelve las filas CSV generadas.
+     *
+     * @param mapaOficial mapa 4x4 cargado desde datos/mapa.csv
+     * @param alimento coordenada del alimento
+     * @param camaras coordenadas de las camaras
+     * @return array de filas CSV listas para incluir en datos/comparacion.csv
      */
-    private static void ejecutarCasosDePrueba() {
+    public static String[] ejecutarYComparar(int[][] mapaOficial, int[] alimento, int[][] camaras) {
+        int n = mapaOficial.length;
+
+        // 1. Mapa oficial 4x4 (verificando equivalencia sin poda vs con poda)
+        boolean[][] interSin = new boolean[n][n];
+        long[] metSin = resolverSinPoda(mapaOficial, interSin);
+
+        boolean[][] interCon = new boolean[n][n];
+        long[] metCon = resolverConPoda(mapaOficial, interCon);
+
+        comprobarIgualdad(interSin, metSin, interCon, metCon, "P2 mapa oficial 4x4");
+
+        mostrarMapaResultado("PROBLEMA 2: Los Corredores Vigilados por Anya (Mapa 4x4)",
+                mapaOficial, interCon, metCon, alimento, camaras);
+
+        // 2. Instancia pequena verificable (3x3 con K=2 rutas empatadas y 3x3 con ceros)
+        verificarInstanciasPequenas();
+
+        // 3. Escalabilidad N = 2, 3, 4 (con y sin poda, tras 3 iteraciones de calentamiento JVM)
+        int[][][] mapas = {
+                sacarSubmatriz(mapaOficial, 2),
+                sacarSubmatriz(mapaOficial, 3),
+                mapaOficial,
+                {
+                        {1, 1, 5, 5},
+                        {1, 1, 1, 5},
+                        {5, 1, 1, 1},
+                        {5, 5, 1, 1}
+                }
+        };
+        String[] nombres = {
+                "submapa_2x2",
+                "submapa_3x3",
+                "mapa_oficial_4x4",
+                "mapa_empates_4x4"
+        };
+
+        String[] filasCSV = new String[mapas.length * 2];
+        int idx = 0;
+
+        for (int i = 0; i < mapas.length; i++) {
+            int[][] m = mapas[i];
+            int tam = m.length;
+
+            boolean[][] iSin = new boolean[tam][tam];
+            long[] mSin = resolverSinPoda(m, iSin);
+            boolean[][] iCon = new boolean[tam][tam];
+            long[] mCon = resolverConPoda(m, iCon);
+            comprobarIgualdad(iSin, mSin, iCon, mCon, "P2 " + nombres[i]);
+
+            long[] tSin = medirTiempos(m, false);
+            long[] tCon = medirTiempos(m, true);
+
+            filasCSV[idx++] = "P2," + nombres[i] + "," + tam + ",Backtracking_Sin_Poda,"
+                    + mSin[COSTE] + "," + mSin[RUTAS_OPTIMAS] + "," + mSin[ESTADOS] + ","
+                    + mSin[PODAS] + "," + tSin[0] + "," + tSin[1];
+            filasCSV[idx++] = "P2," + nombres[i] + "," + tam + ",Backtracking_Con_Poda,"
+                    + mCon[COSTE] + "," + mCon[RUTAS_OPTIMAS] + "," + mCon[ESTADOS] + ","
+                    + mCon[PODAS] + "," + tCon[0] + "," + tCon[1];
+        }
+        return filasCSV;
+    }
+
+    /**
+     * Verifica dos instancias pequenas comprobables a mano: un 3x3 con K = 2 rutas empatadas
+     * y un 3x3 con celdas de valor 0 (comprobando que no se repiten celdas).
+     */
+    private static void verificarInstanciasPequenas() {
         int[][] mapaEmpate = {
                 {1, 1, 1},
                 {1, 9, 1},
@@ -326,8 +337,10 @@ public class CorredoresVigilados {
         long[] m1 = resolverSinPoda(mapaEmpate, i1);
         boolean[][] i2 = new boolean[3][3];
         long[] m2 = resolverConPoda(mapaEmpate, i2);
-        comprobarIgualdad(i1, m1, i2, m2, "3x3 empate");
-        mostrarMapaResultado("Verificacion 1: 3x3 con K=2 rutas empatadas", mapaEmpate, i2, m2, null, null);
+        comprobarIgualdad(i1, m1, i2, m2, "P2 3x3 empate");
+        if (m2[COSTE] != 5 || m2[RUTAS_OPTIMAS] != 2 || contarMarcadas(i2) != 2) {
+            throw new IllegalStateException("Fallo en instancia verificable P2 (3x3 empate).");
+        }
 
         int[][] mapaCeros = {
                 {1, 0, 5},
@@ -338,93 +351,11 @@ public class CorredoresVigilados {
         long[] n1 = resolverSinPoda(mapaCeros, j1);
         boolean[][] j2 = new boolean[3][3];
         long[] n2 = resolverConPoda(mapaCeros, j2);
-        comprobarIgualdad(j1, n1, j2, n2, "3x3 ceros");
-        mostrarMapaResultado("Verificacion 2: 3x3 con intensidades cero", mapaCeros, j2, n2, null, null);
-
-        int[][] mapaUno = {{7}};
-        boolean[][] k1 = new boolean[1][1];
-        long[] p1 = resolverSinPoda(mapaUno, k1);
-        boolean[][] k2 = new boolean[1][1];
-        long[] p2 = resolverConPoda(mapaUno, k2);
-        comprobarIgualdad(k1, p1, k2, p2, "N=1");
-        mostrarMapaResultado("Verificacion 3: Caso borde N=1", mapaUno, k2, p2, null, null);
-    }
-
-    /**
-     * Compara Sin Poda vs Con Poda en mapas de lados 2, 3 y 4 tras calentar la JVM 3 veces,
-     * guardando tiempo minimo (vuelta menor) y medio en datos/comparacion_p2.csv.
-     *
-     * @param mapaOficial mapa 4x4 cargado desde datos/mapa.csv
-     * @throws IOException si falla la escritura del CSV
-     */
-    private static void ejecutarComparativaTiempos(int[][] mapaOficial) throws IOException {
-        int[][][] mapas = {
-                sacarSubmatriz(mapaOficial, 2),
-                sacarSubmatriz(mapaOficial, 3),
-                mapaOficial,
-                {
-                        {1, 1, 5, 5},
-                        {1, 1, 1, 5},
-                        {5, 1, 1, 1},
-                        {5, 5, 1, 1}
-                },
-                {
-                        {1, 0, 5, 5},
-                        {5, 0, 0, 5},
-                        {5, 0, 0, 0},
-                        {5, 5, 0, 1}
-                }
-        };
-        String[] nombres = {
-                "submapa_2x2",
-                "submapa_3x3",
-                "mapa_oficial_4x4",
-                "mapa_empates_4x4",
-                "mapa_ceros_4x4"
-        };
-
-        String[] lineasCSV = new String[1 + mapas.length * 2];
-        lineasCSV[0] = "instancia,lado_N,algoritmo,coste_minimo,rutas_optimas_K,celdas_interseccion,"
-                + "estados_explorados,caminos_completos,ramas_podadas,tiempo_min_ns,tiempo_media_ns";
-        int fila = 1;
-
-        System.out.println("=== COMPARATIVA P2: SIN PODA vs CON PODA (Calentamiento: "
-                + CALENTAMIENTO_JVM + " | Medicion: " + VUELTAS_MEDICION + " vueltas) ===");
-
-        for (int i = 0; i < mapas.length; i++) {
-            int[][] mapa = mapas[i];
-            int n = mapa.length;
-
-            boolean[][] interSin = new boolean[n][n];
-            long[] metSin = resolverSinPoda(mapa, interSin);
-
-            boolean[][] interCon = new boolean[n][n];
-            long[] metCon = resolverConPoda(mapa, interCon);
-
-            comprobarIgualdad(interSin, metSin, interCon, metCon, nombres[i]);
-            int celdas = contarMarcadas(interCon);
-
-            long[] tSin = medirTiempos(mapa, false);
-            long[] tCon = medirTiempos(mapa, true);
-
-            System.out.println("\nInstancia: " + nombres[i] + " (N=" + n
-                    + ", optimo=" + metCon[COSTE] + ", K=" + metCon[RUTAS_OPTIMAS]
-                    + ", obligatorias=" + celdas + ")");
-            System.out.printf("  %-22s | estados=%-6d | podas=%-4d | min=%7d ns | media=%7d ns%n",
-                    "Backtracking_Sin_Poda", metSin[ESTADOS], metSin[PODAS], tSin[0], tSin[1]);
-            System.out.printf("  %-22s | estados=%-6d | podas=%-4d | min=%7d ns | media=%7d ns%n",
-                    "Backtracking_Con_Poda", metCon[ESTADOS], metCon[PODAS], tCon[0], tCon[1]);
-
-            lineasCSV[fila++] = nombres[i] + "," + n + ",Backtracking_Sin_Poda," + metSin[COSTE] + ","
-                    + metSin[RUTAS_OPTIMAS] + "," + celdas + "," + metSin[ESTADOS] + ","
-                    + metSin[CAMINOS] + "," + metSin[PODAS] + "," + tSin[0] + "," + tSin[1];
-            lineasCSV[fila++] = nombres[i] + "," + n + ",Backtracking_Con_Poda," + metCon[COSTE] + ","
-                    + metCon[RUTAS_OPTIMAS] + "," + celdas + "," + metCon[ESTADOS] + ","
-                    + metCon[CAMINOS] + "," + metCon[PODAS] + "," + tCon[0] + "," + tCon[1];
+        comprobarIgualdad(j1, n1, j2, n2, "P2 3x3 ceros");
+        if (n2[COSTE] != 2 || n2[RUTAS_OPTIMAS] != 2 || contarMarcadas(j2) != 4) {
+            throw new IllegalStateException("Fallo en instancia verificable P2 (3x3 ceros).");
         }
-
-        GestorCSV.escribirLineasCSV(RUTA_COMPARACION, lineasCSV);
-        System.out.println("\nComparativa guardada en: " + RUTA_COMPARACION);
+        System.out.println("Verificacion P2 (3x3 empate K=2 y 3x3 con ceros): OK\n");
     }
 
     /**
@@ -463,18 +394,16 @@ public class CorredoresVigilados {
         return new long[]{mejor, suma / VUELTAS_MEDICION};
     }
 
-    // --- Visualizacion ---
-
     /**
-     * Imprime el mapa con la prioridad de simbolos I > F > * > C > A > .,
-     * coordenadas de la interseccion, coste minimo, K y metricas.
+     * Imprime el mapa con la prioridad oficial I > F > * > C > A > .,
+     * las coordenadas de la interseccion, alimento, camaras, coste minimo y K.
      *
-     * @param titulo titulo de la salida
+     * @param titulo encabezado de la salida
      * @param mapa matriz de intensidades
      * @param interseccion matriz booleana de celdas obligatorias
      * @param metricas array de metricas
      * @param alimento coordenada del alimento (puede ser null)
-     * @param camaras coordenadas de camaras (puede ser null)
+     * @param camaras coordenadas de las camaras (puede ser null)
      */
     public static void mostrarMapaResultado(String titulo, int[][] mapa, boolean[][] interseccion,
                                             long[] metricas, int[] alimento, int[][] camaras) {
@@ -552,10 +481,8 @@ public class CorredoresVigilados {
             System.out.println();
         }
 
-        System.out.println("Coste minimo: " + metricas[COSTE]
-                + " | Rutas optimas (K): " + metricas[RUTAS_OPTIMAS]
-                + " | Estados: " + metricas[ESTADOS]
-                + " | Podas: " + metricas[PODAS] + "\n");
+        System.out.println("Coste final: " + metricas[COSTE]);
+        System.out.println("Soluciones optimas encontradas (K): " + metricas[RUTAS_OPTIMAS]);
     }
 
     // --- Metodos auxiliares ---
@@ -578,7 +505,7 @@ public class CorredoresVigilados {
     }
 
     /**
-     * Actualiza el coste optimo, el contador K y la matriz de interseccion al llegar a (N-1, N-1).
+     * Actualiza el coste optimo, el contador K y la matriz de interseccion al llegar al destino.
      *
      * @param costeActual coste del camino completado
      * @param visitado celdas de ese camino
@@ -618,7 +545,6 @@ public class CorredoresVigilados {
         }
         long mejor = Math.min(bordeArriba, bordeIzquierda);
 
-        // Pasada voraz rapida para intentar bajar aun mas la cota inicial
         boolean[][] vis = new boolean[n][n];
         int f = 0, c = 0;
         vis[0][0] = true;
