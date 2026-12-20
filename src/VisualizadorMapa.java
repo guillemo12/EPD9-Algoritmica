@@ -61,16 +61,82 @@ public final class VisualizadorMapa {
     }
 
     /**
-     * Construye la matriz {@code char[n][n]} pintando capas de menor a mayor prioridad
-     * ({@code '.'}, {@code 'A'}, {@code 'C'}, {@code '*'}, {@code 'F'}, {@code 'I'}).
+     * Muestra por consola un mapa con celdas seleccionadas en una matriz booleana
+     * (usado por Problema 2 para intersección de rutas y Problema 3 para Subset Sum).
+     *
+     * @param titulo              encabezado del bloque de resultados.
+     * @param mapa                matriz cuadrada {@code N x N} de intensidades no negativas.
+     * @param seleccion           matriz {@code boolean[N][N]} con las celdas marcadas con {@code '*'}.
+     * @param marcarInicioDestino {@code true} para marcar {@code I}/{@code F}; {@code false} si no es recorrido.
+     * @param alimento            coordenada {@code {fila, columna}} del alimento, o {@code null}.
+     * @param camaras             coordenadas {@code int[m][2]} de las cámaras, o {@code null}.
+     * @param etiquetaCoords      texto previo a la lista de coordenadas seleccionadas.
+     * @param separadorCoords     separador entre coordenadas (p. ej. {@code ", "} o {@code " + "}).
+     * @param coste               coste final o suma objetivo.
+     * @param soluciones          número de soluciones encontradas ({@code K} o total de subconjuntos).
+     */
+    public static void mostrarSeleccion(String titulo, int[][] mapa, boolean[][] seleccion,
+                                        boolean marcarInicioDestino, int[] alimento, int[][] camaras,
+                                        String etiquetaCoords, String separadorCoords,
+                                        long coste, long soluciones) {
+        RutaMaestra.validarMapa(mapa);
+        int n = mapa.length;
+
+        System.out.println("============================================================");
+        System.out.println(titulo);
+        System.out.println("============================================================");
+
+        char[][] tablero = construirBase(n, alimento, camaras);
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (seleccion[i][j]) {
+                    tablero[i][j] = '*';
+                }
+            }
+        }
+        if (marcarInicioDestino) {
+            tablero[n - 1][n - 1] = 'F';
+            tablero[0][0] = 'I';
+        }
+
+        imprimirMapa(tablero, n);
+        System.out.println(marcarInicioDestino
+                ? "Leyenda (prioridad): I=Inicio | F=Destino | *=Interseccion | C=Camara | A=Alimento | .=Tunel"
+                : "Leyenda: *=Celda seleccionada | C=Camara | A=Alimento | .=Tunel");
+
+        System.out.print(etiquetaCoords);
+        boolean primero = true;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (seleccion[i][j]) {
+                    if (!primero) {
+                        System.out.print(separadorCoords);
+                    }
+                    System.out.print("(" + i + "," + j + ")[" + mapa[i][j] + "]");
+                    primero = false;
+                }
+            }
+        }
+        if (primero) {
+            System.out.print("{} (vacio)");
+        }
+        System.out.println();
+
+        imprimirCoordenadasEspeciales(alimento, camaras);
+        System.out.println("Coste final: " + coste);
+        System.out.println("Soluciones encontradas: " + soluciones);
+        System.out.println();
+    }
+
+    /**
+     * Construye las capas base del tablero ({@code '.'}, {@code 'A'} y {@code 'C'}).
      *
      * @param n        dimensión {@code N} del mapa cuadrado.
-     * @param ruta     coordenadas del camino seleccionado.
      * @param alimento posición {@code {fila, columna}} del alimento, o {@code null}.
      * @param camaras  posiciones de las cámaras, o {@code null}.
-     * @return matriz de símbolos lista para imprimir.
+     * @return matriz {@code char[n][n]} inicializada con túneles, alimento y cámaras.
      */
-    private static char[][] construirMatrizSimbolos(int n, int[][] ruta, int[] alimento, int[][] camaras) {
+    private static char[][] construirBase(int n, int[] alimento, int[][] camaras) {
         char[][] tablero = new char[n][n];
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
@@ -88,6 +154,21 @@ public final class VisualizadorMapa {
                 }
             }
         }
+        return tablero;
+    }
+
+    /**
+     * Construye la matriz {@code char[n][n]} pintando capas de menor a mayor prioridad
+     * ({@code '.'}, {@code 'A'}, {@code 'C'}, {@code '*'}, {@code 'F'}, {@code 'I'}).
+     *
+     * @param n        dimensión {@code N} del mapa cuadrado.
+     * @param ruta     coordenadas del camino seleccionado.
+     * @param alimento posición {@code {fila, columna}} del alimento, o {@code null}.
+     * @param camaras  posiciones de las cámaras, o {@code null}.
+     * @return matriz de símbolos lista para imprimir.
+     */
+    private static char[][] construirMatrizSimbolos(int n, int[][] ruta, int[] alimento, int[][] camaras) {
+        char[][] tablero = construirBase(n, alimento, camaras);
         for (int i = 0; i < ruta.length; i++) {
             if (ruta[i] != null && ruta[i].length == 2 && enRango(ruta[i][0], ruta[i][1], n)) {
                 tablero[ruta[i][0]][ruta[i][1]] = '*';
