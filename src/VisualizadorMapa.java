@@ -1,75 +1,28 @@
 /**
- * Utilidad estática para el renderizado por consola del mapa de feromonas y de
- * la ruta obtenida, utilizando exclusivamente arrays primitivos y caracteres
- * ASCII estándar.
- * <p>
- * Dibuja la cuadrícula respetando la prioridad oficial de símbolos definida en
- * la práctica: {@code Inicio (I) > Destino (F) > Ruta (*) > Camara (C) >
- * Alimento (A) > Tunel (.)}. Además, imprime la leyenda, las coordenadas de la
- * ruta con la intensidad de cada celda, las posiciones del alimento y de las
- * cámaras, el coste total y, cuando procede, las métricas de exploración.
- * <p>
- * En mapas {@code 1 x 1}, donde inicio y destino coinciden en {@code (0,0)},
- * prevalece el símbolo {@code I} por prioridad. Al ser una clase de utilidades
- * pura sin estado ni importaciones externas, se declara {@code final}, con
- * constructor privado y un único punto de entrada público {@code static}.
+ * Utilidad estática para mostrar por consola el mapa de feromonas y la ruta obtenida
+ * en ASCII, respetando la prioridad oficial: {@code I > F > * > C > A > .}.
  *
  * @see #mostrarResultado(String, int[][], int[][], long, int[], int[][], long, long)
  */
 public final class VisualizadorMapa {
 
-    /**
-     * Constructor privado para impedir la instanciación de esta clase de
-     * utilidades estáticas.
-     */
+    /** Constructor privado para impedir la instanciación de esta clase de utilidades. */
     private VisualizadorMapa() {
     }
 
     /**
-     * Muestra por consola la representación visual del mapa con su leyenda, las
-     * coordenadas de la ruta con la intensidad de cada celda, las posiciones
-     * del alimento y de las cámaras, el coste total y, de forma opcional, las
-     * métricas de exploración.
-     * <p>
-     * Aplica la prioridad oficial de símbolos
-     * {@code I > F > * > C > A > .} (en tableros {@code 1 x 1}, donde inicio y
-     * destino coinciden en {@code (0,0)}, prevalece {@code I}). Si {@code ruta}
-     * es {@code null}, imprime el encabezado junto con un mensaje indicando que
-     * no existe una ruta válida hasta el destino y finaliza sin dibujar el
-     * tablero.
+     * Imprime el tablero, la leyenda, las coordenadas de la ruta con su intensidad,
+     * el alimento, las cámaras, el coste total y las métricas opcionales.
      *
-     * @param titulo           encabezado descriptivo que se imprime al inicio
-     *                         del bloque de resultados (por ejemplo, el nombre
-     *                         del algoritmo ejecutado).
-     * @param mapa             matriz cuadrada {@code N x N} de intensidades no
-     *                         negativas; se valida mediante
-     *                         {@link RutaMaestra#validarMapa(int[][])} y se usa
-     *                         para mostrar el peso de cada celda de la ruta.
-     * @param ruta             secuencia ordenada {@code int[k][2]} de pares
-     *                         {@code {fila, columna}} dentro del rango
-     *                         {@code [0, N - 1]}, o {@code null} si no se
-     *                         encontró camino.
-     * @param coste            coste total acumulado del recorrido (suma de
-     *                         intensidades de las celdas de la ruta, incluidos
-     *                         origen y destino).
-     * @param alimento         array {@code int[2]} con la coordenada
-     *                         {@code {fila, columna}} del alimento para marcar
-     *                         {@code 'A'} e imprimir su posición; admite
-     *                         {@code null} para omitirlo.
-     * @param camaras          matriz {@code int[m][2]} con las coordenadas
-     *                         {@code {fila, columna}} de las cámaras para
-     *                         marcar {@code 'C'} e imprimirlas; admite
-     *                         {@code null} o un array vacío para omitirlas.
-     * @param nodosExplorados  número de nodos o estados explorados durante la
-     *                         búsqueda; solo se muestra si es mayor que
-     *                         {@code 0} (pase {@code 0L} para ocultarlo).
-     * @param caminosCompletos número de soluciones (caminos simples completos)
-     *                         evaluadas; solo se muestra si es mayor que
-     *                         {@code 0} (pase {@code 0L} para ocultarlo).
-     * @throws IllegalArgumentException si {@code mapa} es {@code null}, está
-     *                                  vacío, no es una matriz cuadrada
-     *                                  {@code N x N} o contiene valores
-     *                                  negativos.
+     * @param titulo           encabezado del bloque de resultados.
+     * @param mapa             matriz cuadrada {@code N x N} de intensidades no negativas.
+     * @param ruta             secuencia {@code int[k][2]} de la ruta, o {@code null} si no hay camino.
+     * @param coste            coste total del recorrido.
+     * @param alimento         coordenada {@code {fila, columna}} del alimento, o {@code null}.
+     * @param camaras          coordenadas {@code int[m][2]} de las cámaras, o {@code null}.
+     * @param nodosExplorados  nodos explorados ({@code 0L} para ocultarlo).
+     * @param caminosCompletos caminos simples completos evaluados ({@code 0L} para ocultarlo).
+     * @throws IllegalArgumentException si {@code mapa} no es válido.
      */
     public static void mostrarResultado(String titulo, int[][] mapa, int[][] ruta, long coste,
                                         int[] alimento, int[][] camaras,
@@ -80,9 +33,9 @@ public final class VisualizadorMapa {
         System.out.println("============================================================");
         System.out.println(titulo);
         System.out.println("============================================================");
-
         if (ruta == null) {
             System.out.println("Estado: no se encontró una ruta válida hasta el destino.");
+            System.out.println();
             return;
         }
 
@@ -102,49 +55,31 @@ public final class VisualizadorMapa {
             System.out.println("Nodos/estados explorados: " + nodosExplorados);
         }
         if (caminosCompletos > 0) {
-            System.out.println("Soluciones (caminos simples) evaluadas: " + caminosCompletos);
+            System.out.println("Soluciones encontradas: " + caminosCompletos);
         }
         System.out.println();
     }
 
     /**
-     * Construye la matriz de caracteres {@code n x n} aplicando las capas de
-     * símbolos de menor a mayor prioridad.
-     * <p>
-     * Rellena el tablero siguiendo el orden inverso a la jerarquía oficial para
-     * que cada capa sobrescriba a la anterior: túnel ({@code '.'}), alimento
-     * ({@code 'A'}), cámaras ({@code 'C'}), ruta ({@code '*'}), destino
-     * ({@code 'F'}) e inicio ({@code 'I'}). De este modo, si varias marcas
-     * coinciden en la misma casilla (incluido el caso {@code n == 1}, donde
-     * inicio y destino son {@code (0,0)}), prevalece siempre el símbolo de
-     * mayor prioridad. Las coordenadas opcionales fuera de rango o mal formadas
-     * se ignoran.
+     * Construye la matriz {@code char[n][n]} pintando capas de menor a mayor prioridad
+     * ({@code '.'}, {@code 'A'}, {@code 'C'}, {@code '*'}, {@code 'F'}, {@code 'I'}).
      *
-     * @param n        dimensión {@code N} del mapa cuadrado ({@code n >= 1}).
-     * @param ruta     secuencia no nula {@code int[k][2]} con las coordenadas
-     *                 {@code {fila, columna}} del camino seleccionado.
-     * @param alimento array {@code int[2]} con la posición {@code {fila, columna}}
-     *                 del alimento, o {@code null} para no marcar {@code 'A'}.
-     * @param camaras  matriz {@code int[m][2]} con las posiciones
-     *                 {@code {fila, columna}} de las cámaras, o {@code null}
-     *                 para no marcar {@code 'C'}.
-     * @return matriz {@code char[n][n]} lista para imprimirse por consola.
+     * @param n        dimensión {@code N} del mapa cuadrado.
+     * @param ruta     coordenadas del camino seleccionado.
+     * @param alimento posición {@code {fila, columna}} del alimento, o {@code null}.
+     * @param camaras  posiciones de las cámaras, o {@code null}.
+     * @return matriz de símbolos lista para imprimir.
      */
     private static char[][] construirMatrizSimbolos(int n, int[][] ruta, int[] alimento, int[][] camaras) {
         char[][] tablero = new char[n][n];
-
-        // 1. Nivel base: túnel normal (.)
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 tablero[i][j] = '.';
             }
         }
-        // 2. Alimento (A)
-        if (alimento != null && alimento.length == 2
-                && enRango(alimento[0], alimento[1], n)) {
+        if (alimento != null && alimento.length == 2 && enRango(alimento[0], alimento[1], n)) {
             tablero[alimento[0]][alimento[1]] = 'A';
         }
-        // 3. Cámaras (C) sobrescriben a A
         if (camaras != null) {
             for (int i = 0; i < camaras.length; i++) {
                 if (camaras[i] != null && camaras[i].length == 2
@@ -153,59 +88,51 @@ public final class VisualizadorMapa {
                 }
             }
         }
-        // 4. Ruta (*) sobrescribe a C y A
         for (int i = 0; i < ruta.length; i++) {
-            if (ruta[i] != null && ruta[i].length == 2
-                    && enRango(ruta[i][0], ruta[i][1], n)) {
+            if (ruta[i] != null && ruta[i].length == 2 && enRango(ruta[i][0], ruta[i][1], n)) {
                 tablero[ruta[i][0]][ruta[i][1]] = '*';
             }
         }
-        // 5. Destino (F) y 6. Inicio (I) con máxima prioridad
         tablero[n - 1][n - 1] = 'F';
         tablero[0][0] = 'I';
         return tablero;
     }
 
     /**
-     * Imprime por consola la matriz de símbolos con encabezados numéricos de
-     * filas y columnas.
-     * <p>
-     * Utiliza un ancho fijo mínimo de dos dígitos ({@code %2d}) para alinear
-     * correctamente los índices en los mapas habituales de la práctica.
+     * Imprime el tablero con índices de fila y columna ajustando el ancho si {@code N > 100}.
      *
-     * @param tablero matriz {@code char[n][n]} ya construida con los símbolos a
-     *                mostrar.
-     * @param n       dimensión {@code N} del tablero cuadrado.
+     * @param tablero matriz {@code char[n][n]} de símbolos.
+     * @param n       dimensión {@code N} del tablero.
      */
     private static void imprimirMapa(char[][] tablero, int n) {
-        System.out.print("    ");
+        int ancho = Math.max(2, String.valueOf(n - 1).length());
+        String fmtIdx = "%" + ancho + "d ";
+        String fmtCel = "%" + ancho + "c ";
+        StringBuilder margen = new StringBuilder();
+        for (int k = 0; k < ancho + 2; k++) {
+            margen.append(' ');
+        }
+
+        System.out.print(margen);
         for (int j = 0; j < n; j++) {
-            System.out.printf("%2d ", j);
+            System.out.printf(fmtIdx, j);
         }
         System.out.println();
 
         for (int i = 0; i < n; i++) {
-            System.out.printf("%2d: ", i);
+            System.out.printf("%" + ancho + "d: ", i);
             for (int j = 0; j < n; j++) {
-                System.out.printf(" %c ", tablero[i][j]);
+                System.out.printf(fmtCel, tablero[i][j]);
             }
             System.out.println();
         }
     }
 
     /**
-     * Imprime en una única línea la secuencia ordenada de celdas de la ruta
-     * junto con la intensidad de cada posición.
-     * <p>
-     * Utiliza {@link StringBuilder} para construir la cadena con formato
-     * {@code (fila,columna)[intensidad]}, separando pasos consecutivos con
-     * {@code " -> "}. Se asume que {@code ruta} no es nula y que todas sus
-     * coordenadas están dentro de los límites de {@code mapa}.
+     * Imprime la secuencia de celdas de la ruta con formato {@code (fila,col)[intensidad]}.
      *
-     * @param mapa matriz cuadrada {@code N x N} de la que se obtiene la
-     *             intensidad de cada celda recorrida.
-     * @param ruta matriz {@code int[k][2]} con las coordenadas
-     *             {@code {fila, columna}} de la ruta en orden de recorrido.
+     * @param mapa matriz cuadrada {@code N x N} con las intensidades.
+     * @param ruta secuencia ordenada de coordenadas de la ruta.
      */
     private static void imprimirRuta(int[][] mapa, int[][] ruta) {
         StringBuilder sb = new StringBuilder("Coordenadas ruta: ");
@@ -222,18 +149,10 @@ public final class VisualizadorMapa {
     }
 
     /**
-     * Muestra por consola las coordenadas del alimento y de las cámaras cuando
-     * están disponibles.
-     * <p>
-     * Omite la línea del alimento si es {@code null} o no tiene exactamente 2
-     * elementos, y omite la línea de las cámaras si es {@code null} o está
-     * vacía.
+     * Muestra las coordenadas del alimento y de las cámaras cuando están presentes.
      *
-     * @param alimento array {@code int[2]} con la posición {@code {fila, columna}}
-     *                 del alimento, o {@code null} para omitirla.
-     * @param camaras  matriz {@code int[m][2]} con las posiciones
-     *                 {@code {fila, columna}} de las cámaras, o {@code null}
-     *                 (o vacía) para omitirlas.
+     * @param alimento posición {@code {fila, columna}} del alimento, o {@code null}.
+     * @param camaras  posiciones de las cámaras, o {@code null}/vacío.
      */
     private static void imprimirCoordenadasEspeciales(int[] alimento, int[][] camaras) {
         if (alimento != null && alimento.length == 2) {
@@ -252,14 +171,12 @@ public final class VisualizadorMapa {
     }
 
     /**
-     * Comprueba si un par de coordenadas {@code (f, c)} pertenece a los límites
-     * válidos de una matriz cuadrada de lado {@code n}.
+     * Indica si {@code (f, c)} está dentro del rango {@code [0, n - 1]}.
      *
-     * @param f índice de fila a comprobar.
-     * @param c índice de columna a comprobar.
+     * @param f índice de fila.
+     * @param c índice de columna.
      * @param n dimensión {@code N} del mapa cuadrado.
-     * @return {@code true} si {@code 0 <= f < n} y {@code 0 <= c < n};
-     *         {@code false} en caso contrario.
+     * @return {@code true} si está dentro de los límites; {@code false} en caso contrario.
      */
     private static boolean enRango(int f, int c, int n) {
         return f >= 0 && f < n && c >= 0 && c < n;
