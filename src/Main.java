@@ -4,9 +4,9 @@ import java.io.IOException;
  * Punto de entrada unico del proyecto (EPD 9: Operacion Strix).
  * <p>
  * Carga los datos de referencia desde la carpeta {@code datos/} con rutas relativas,
- * ejecuta el Problema 1 (solucion elegida: hibrido Voraz + BT con poda) junto con
- * los Problemas 2 y 3 mostrando las visualizaciones pedidas por el enunciado, y guarda
- * la comparativa experimental unificada en {@code datos/comparacion.csv}.
+ * ejecuta los 4 problemas de la práctica (P1 Ruta Maestra, P2 Corredores Vigilados,
+ * P3 Colonia Suprema y P4 Reina Hormiga) mostrando las visualizaciones pedidas por el
+ * enunciado, y guarda la comparativa experimental unificada en {@code datos/comparacion.csv}.
  */
 public class Main {
 
@@ -49,8 +49,11 @@ public class Main {
             // 4. Ejecutar Problema 3 (La Colonia Suprema - Subset Sum)
             String[] filasP3 = ColoniaSuprema.ejecutarYComparar(mapa, alimento, camaras);
 
-            // 5. Unificar todas las comparaciones en datos/comparacion.csv
-            String[] todasLasFilas = unirFilasCSV(filasP1, filasP2, filasP3);
+            // 5. Ejecutar Problema 4 (El Recorrido de la Reina Hormiga - TSP)
+            String[] filasP4 = ReinaHormiga.ejecutarYComparar(mapa, alimento, camaras);
+
+            // 6. Unificar todas las comparaciones en datos/comparacion.csv
+            String[] todasLasFilas = unirFilasCSV(filasP1, filasP2, filasP3, filasP4);
             GestorCSV.escribirLineasCSV(RUTA_COMPARACION, todasLasFilas);
 
             System.out.println("Comparativa experimental guardada en: " + RUTA_COMPARACION);
@@ -116,19 +119,22 @@ public class Main {
     }
 
     /**
-     * Une en un unico array de lineas la cabecera CSV y las filas de comparativa de P1, P2 y P3.
+     * Une en un unico array de lineas la cabecera CSV y las filas de comparativa de P1, P2, P3 y P4.
      *
      * @param filasP1 filas generadas por el Problema 1.
      * @param filasP2 filas generadas por el Problema 2.
      * @param filasP3 filas generadas por el Problema 3.
+     * @param filasP4 filas generadas por el Problema 4.
      * @return array completo listo para escribir en {@code datos/comparacion.csv}.
      */
-    private static String[] unirFilasCSV(String[] filasP1, String[] filasP2, String[] filasP3) {
+    private static String[] unirFilasCSV(String[] filasP1, String[] filasP2,
+                                         String[] filasP3, String[] filasP4) {
         int lenP1 = (filasP1 != null) ? filasP1.length : 0;
         int lenP2 = (filasP2 != null) ? filasP2.length : 0;
         int lenP3 = (filasP3 != null) ? filasP3.length : 0;
+        int lenP4 = (filasP4 != null) ? filasP4.length : 0;
 
-        String[] resultado = new String[1 + lenP1 + lenP2 + lenP3];
+        String[] resultado = new String[1 + lenP1 + lenP2 + lenP3 + lenP4];
         resultado[0] = "problema,instancia,lado_N,algoritmo,coste_o_M,soluciones,estados_explorados,"
                 + "ramas_podadas,tiempo_min_ns,tiempo_media_ns";
 
@@ -141,6 +147,9 @@ public class Main {
         }
         for (int i = 0; i < lenP3; i++) {
             resultado[pos++] = filasP3[i];
+        }
+        for (int i = 0; i < lenP4; i++) {
+            resultado[pos++] = filasP4[i];
         }
         return resultado;
     }

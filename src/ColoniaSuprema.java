@@ -44,7 +44,7 @@ public class ColoniaSuprema {
 
         int total = mapa.length * mapa.length;
         int[] val = new int[total], fil = new int[total], col = new int[total];
-        int sumaTotal = aplanarMapa(mapa, val, fil, col);
+        long sumaTotal = aplanarMapa(mapa, val, fil, col);
 
         if (usarPoda) {
             ordenarDescendente(val, fil, col);
@@ -54,7 +54,7 @@ public class ColoniaSuprema {
             }
         }
         boolean[] x = new boolean[total];
-        if (btUna(val, m, 0, 0, sumaTotal, x, usarPoda, met)) {
+        if (btUna(val, m, 0, 0L, sumaTotal, x, usarPoda, met)) {
             met[SOLUCIONES] = 1;
             volcarSeleccion(x, fil, col, seleccion);
         }
@@ -67,14 +67,14 @@ public class ColoniaSuprema {
      * @param v vector de intensidades
      * @param m suma objetivo
      * @param k etapa actual
-     * @param suma suma acumulada hasta k
-     * @param resto suma de los elementos pendientes desde k hasta el final
+     * @param suma suma acumulada en long hasta k (evita desbordamiento de int)
+     * @param resto suma en long de los elementos pendientes desde k hasta el final
      * @param x vector binario de decision
      * @param usarPoda indica si se aplican podas por exceso y defecto
      * @param met contadores de ejecucion
      * @return true si encuentra una solucion valida
      */
-    private static boolean btUna(int[] v, int m, int k, int suma, int resto,
+    private static boolean btUna(int[] v, int m, int k, long suma, long resto,
                                  boolean[] x, boolean usarPoda, long[] met) {
         met[ESTADOS]++;
         if (suma == m) {
@@ -83,7 +83,7 @@ public class ColoniaSuprema {
         if (k == v.length) {
             return false;
         }
-        int nuevoResto = resto - v[k];
+        long nuevoResto = resto - v[k];
         if (!usarPoda || suma + v[k] <= m) {
             x[k] = true;
             if (btUna(v, m, k + 1, suma + v[k], nuevoResto, x, usarPoda, met)) {
@@ -119,7 +119,7 @@ public class ColoniaSuprema {
 
         int total = mapa.length * mapa.length;
         int[] val = new int[total], fil = new int[total], col = new int[total];
-        int sumaTotal = aplanarMapa(mapa, val, fil, col);
+        long sumaTotal = aplanarMapa(mapa, val, fil, col);
 
         if (usarPoda) {
             ordenarDescendente(val, fil, col);
@@ -128,7 +128,7 @@ public class ColoniaSuprema {
                 return met;
             }
         }
-        btTodas(val, fil, col, m, 0, 0, sumaTotal, new boolean[total], ejemplo, usarPoda, met);
+        btTodas(val, fil, col, m, 0, 0L, sumaTotal, new boolean[total], ejemplo, usarPoda, met);
         return met;
     }
 
@@ -140,14 +140,14 @@ public class ColoniaSuprema {
      * @param col columnas originales de cada celda
      * @param m suma objetivo
      * @param k etapa actual
-     * @param suma suma acumulada hasta k
-     * @param resto suma de los elementos pendientes
+     * @param suma suma acumulada en long hasta k (evita desbordamiento de int)
+     * @param resto suma en long de los elementos pendientes
      * @param x vector binario de decision
      * @param ejemplo matriz opcional para guardar la primera solucion
      * @param usarPoda indica si se aplican podas por exceso y defecto
      * @param met contadores de ejecucion
      */
-    private static void btTodas(int[] v, int[] fil, int[] col, int m, int k, int suma, int resto,
+    private static void btTodas(int[] v, int[] fil, int[] col, int m, int k, long suma, long resto,
                                 boolean[] x, boolean[][] ejemplo, boolean usarPoda, long[] met) {
         met[ESTADOS]++;
         if (k == v.length) {
@@ -159,7 +159,7 @@ public class ColoniaSuprema {
             }
             return;
         }
-        int nuevoResto = resto - v[k];
+        long nuevoResto = resto - v[k];
         if (!usarPoda || suma + v[k] <= m) {
             x[k] = true;
             btTodas(v, fil, col, m, k + 1, suma + v[k], nuevoResto, x, ejemplo, usarPoda, met);
@@ -270,7 +270,7 @@ public class ColoniaSuprema {
         if (!hallada) {
             return;
         }
-        int suma = 0;
+        long suma = 0L;
         for (int i = 0; i < mapa.length; i++) {
             for (int j = 0; j < mapa.length; j++) {
                 if (sel[i][j]) {
@@ -342,16 +342,17 @@ public class ColoniaSuprema {
     }
 
     /**
-     * Aplana la matriz N x N en tres arrays paralelos y devuelve la suma total.
+     * Aplana la matriz N x N en tres arrays paralelos y devuelve la suma total en long.
      *
      * @param mapa matriz original
      * @param val array de salida con las intensidades
      * @param fil array de salida con las filas originales
      * @param col array de salida con las columnas originales
-     * @return suma total de intensidades del mapa
+     * @return suma total de intensidades del mapa en long (evita desbordamiento de int)
      */
-    private static int aplanarMapa(int[][] mapa, int[] val, int[] fil, int[] col) {
-        int n = mapa.length, idx = 0, suma = 0;
+    private static long aplanarMapa(int[][] mapa, int[] val, int[] fil, int[] col) {
+        int n = mapa.length, idx = 0;
+        long suma = 0L;
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 val[idx] = mapa[i][j];

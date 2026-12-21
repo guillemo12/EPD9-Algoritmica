@@ -104,23 +104,25 @@ public final class VisualizadorMapa {
                 ? "Leyenda (prioridad): I=Inicio | F=Destino | *=Interseccion | C=Camara | A=Alimento | .=Tunel"
                 : "Leyenda: *=Celda seleccionada | C=Camara | A=Alimento | .=Tunel");
 
-        System.out.print(etiquetaCoords);
-        boolean primero = true;
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n; j++) {
-                if (seleccion[i][j]) {
-                    if (!primero) {
-                        System.out.print(separadorCoords);
+        if (etiquetaCoords != null) {
+            System.out.print(etiquetaCoords);
+            boolean primero = true;
+            for (int i = 0; i < n; i++) {
+                for (int j = 0; j < n; j++) {
+                    if (seleccion[i][j]) {
+                        if (!primero) {
+                            System.out.print(separadorCoords);
+                        }
+                        System.out.print("(" + i + "," + j + ")[" + mapa[i][j] + "]");
+                        primero = false;
                     }
-                    System.out.print("(" + i + "," + j + ")[" + mapa[i][j] + "]");
-                    primero = false;
                 }
             }
+            if (primero) {
+                System.out.print("{} (vacio)");
+            }
+            System.out.println();
         }
-        if (primero) {
-            System.out.print("{} (vacio)");
-        }
-        System.out.println();
 
         imprimirCoordenadasEspeciales(alimento, camaras);
         System.out.println("Coste final: " + coste);
