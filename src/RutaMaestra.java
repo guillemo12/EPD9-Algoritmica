@@ -54,7 +54,7 @@ public final class RutaMaestra {
             return new int[][]{{0, 0}};
         }
 
-        // Fase 1: cota superior inicial mediante ruta voraz Abajo/Derecha.
+        // Fase 1: Ruta voraz Abajo/Derecha.
         long[] mejorCoste = new long[1];
         int[][] inicial = calcularRutaInicialDerechaAbajo(mapa, mejorCoste);
         int maxCeldas = n * n;
@@ -75,10 +75,11 @@ public final class RutaMaestra {
             return empaquetarRuta(mejorF, mejorC, mejorLen[0]);
         }
 
-        // Fase 2: backtracking recursivo con poda admisible.
+        // Fase 2: Backtracking Recursivo.
         boolean[][] visitado = new boolean[n][n];
-        int[] rutaF = new int[maxCeldas];
+        int[] rutaF = new int[maxCeldas]; // Ruta Fila
         int[] rutaC = new int[maxCeldas];
+
         visitado[0][0] = true;
         rutaF[0] = 0;
         rutaC[0] = 0;
@@ -260,7 +261,7 @@ public final class RutaMaestra {
                                int[] rutaF, int[] rutaC, int[] mejorF, int[] mejorC,
                                int[] mejorLen, long[] mejorCoste, long[] nodosOut) {
         int n = mapa.length;
-        // Arrays locales de 4 posiciones para ordenar vecinos sin interferir con otros niveles.
+        // Arrays para ordenar vecinos.
         int[] vecF = new int[4];
         int[] vecC = new int[4];
         int numVec = ordenarVecinos(mapa, visitado, f, c, n, vecF, vecC);

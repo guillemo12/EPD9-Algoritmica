@@ -5,15 +5,136 @@
  * @see #resolverBacktrackingSinPoda(int[][], long[], long[])
  * @see #resolverVorazDerechaAbajo(int[][], long[])
  * @see #resolverVorazLocal(int[][], long[])
+ * @see #resolverVorazLocal(int[][], long[], long[])
  * @see #extraerSubmapa(int[][], int)
+ * @see #ejecutarYComparar(int[][], int[], int[][])
  */
 public final class ComparativaRutaMaestra {
 
     /** Límite máximo de {@code N} en backtracking sin poda para evitar explosión combinatoria. */
     public static final int LIMITE_N_SIN_PODA = 4;
 
+    /** Iteraciones de calentamiento de la JVM indicadas en la EPD 9. */
+    private static final int CALENTAMIENTO_JVM = 3;
+    /** Vueltas cronometradas para calcular el mínimo y la media. */
+    private static final int VUELTAS_MEDICION = 20;
+
+    /** Acumulador volátil para evitar que el JIT descarte las llamadas cronometradas. */
+    private static volatile long sumideroBenchmark;
+
     /** Constructor privado para impedir la instanciación de esta clase de utilidades. */
     private ComparativaRutaMaestra() {
+    }
+
+    /**
+     * Ejecuta el Problema 1 mostrando por consola únicamente la solución elegida
+     * ({@link RutaMaestra#resolver}) y devuelve las filas CSV comparando
+     * {@code Hibrido_BT_Poda}, {@code BT_Sin_Poda} y {@code Voraz_Local} sobre
+     * submapas de lados {@code 2, 3 y 4} (hasta {@link #LIMITE_N_SIN_PODA}).
+     *
+     * @param mapa     matriz cuadrada {@code N x N} cargada desde {@code datos/mapa.csv}.
+     * @param alimento coordenada {@code {fila, columna}} del alimento, o {@code null}.
+     * @param camaras  coordenadas {@code int[m][2]} de las cámaras, o {@code null}.
+     * @return filas CSV listas para incluir en {@code datos/comparacion.csv}.
+     * @throws IllegalArgumentException si {@code mapa} no es válido.
+     * @throws IllegalStateException    si alguna ruta incumple las invariantes o discrepan los costes.
+     */
+    public static String[] ejecutarYComparar(int[][] mapa, int[] alimento, int[][] camaras) {
+        RutaMaestra.validarMapa(mapa);
+        int n = mapa.length;
+
+        // 1. Solución elegida (Híbrido: Voraz + BT con poda) — única salida por consola.
+        long[] costeCon = new long[1];
+        long[] metCon = new long[1];
+        int[][] rutaCon = RutaMaestra.resolver(mapa, costeCon, metCon);
+        if (!RutaMaestra.verificarRuta(mapa, rutaCon, costeCon[0])) {
+            throw new IllegalStateException(
+                    "La ruta devuelta por RutaMaestra.resolver no supera verificarRuta.");
+        }
+
+        VisualizadorMapa.mostrarResultado(
+                "Problema 1 - La Ruta Maestra de Twilight (Hibrido: Voraz + BT con poda)",
+                mapa, rutaCon, costeCon[0], alimento, camaras, metCon[0], 1L);
+
+        // 2. Comparativa silenciosa en submapas de lados 2, 3 y 4 (o 1 si N == 1).
+        int tamIni = (n == 1) ? 1 : 2;
+        int maxTam = Math.min(n, LIMITE_N_SIN_PODA);
+        int numTams = maxTam - tamIni + 1;
+        int filasExtra = (n > LIMITE_N_SIN_PODA) ? 2 : 0;
+        String[] filasCSV = new String[numTams * 3 + filasExtra];
+        int idx = 0;
+
+        for (int tam = tamIni; tam <= maxTam; tam++) {
+            int[][] subMapa = extraerSubmapa(mapa, tam);
+
+            long[] cCon = new long[1];
+            long[] mCon = new long[1];
+            int[][] rCon = RutaMaestra.resolver(subMapa, cCon, mCon);
+
+            long[] cSin = new long[1];
+            long[] mSin = new long[2];
+            int[][] rSin = resolverBacktrackingSinPoda(subMapa, cSin, mSin);
+
+            long[] cVor = new long[1];
+            long[] mVor = new long[1];
+            int[][] rVor = resolverVorazLocal(subMapa, cVor, mVor);
+
+            // Verificación previa a las mediciones.
+            if (!RutaMaestra.verificarRuta(subMapa, rCon, cCon[0])) {
+                throw new IllegalStateException("Ruta invalida en P1 N=" + tam + " con poda.");
+            }
+            if (!RutaMaestra.verificarRuta(subMapa, rSin, cSin[0])) {
+                throw new IllegalStateException("Ruta invalida en P1 N=" + tam + " sin poda.");
+            }
+            if (cSin[0] != cCon[0]) {
+                throw new IllegalStateException("Discrepancia en P1 para N=" + tam
+                        + ": " + cSin[0] + " != " + cCon[0]);
+            }
+            if (rVor != null && !RutaMaestra.verificarRuta(subMapa, rVor, cVor[0])) {
+                throw new IllegalStateException("Ruta invalida en P1 N=" + tam + " voraz local.");
+            }
+            if (rVor == null && cVor[0] != -1L) {
+                throw new IllegalStateException("Estado inconsistente en P1 N=" + tam
+                        + " voraz local: ruta nula con coste " + cVor[0]);
+            }
+
+            long[] tCon = medirTiempos(subMapa, 1);
+            long[] tSin = medirTiempos(subMapa, 0);
+            long[] tVor = medirTiempos(subMapa, 2);
+
+            String inst = "mapa_" + tam + "x" + tam;
+            long solVor = (rVor != null) ? 1L : 0L;
+
+            filasCSV[idx++] = filaCSV(inst, tam, "Hibrido_BT_Poda", cCon[0], 1L, mCon[0], "N/A", tCon);
+            filasCSV[idx++] = filaCSV(inst, tam, "BT_Sin_Poda", cSin[0], mSin[1], mSin[0], "0", tSin);
+            filasCSV[idx++] = filaCSV(inst, tam, "Voraz_Local", cVor[0], solVor, mVor[0], "0", tVor);
+        }
+
+        // Si el mapa oficial supera LIMITE_N_SIN_PODA, registra el elegido y el voraz local.
+        if (n > LIMITE_N_SIN_PODA) {
+            long[] cVorOficial = new long[1];
+            long[] mVorOficial = new long[1];
+            int[][] rVorOficial = resolverVorazLocal(mapa, cVorOficial, mVorOficial);
+            if (rVorOficial != null && !RutaMaestra.verificarRuta(mapa, rVorOficial, cVorOficial[0])) {
+                throw new IllegalStateException("Ruta invalida en P1 oficial voraz local.");
+            }
+            if (rVorOficial == null && cVorOficial[0] != -1L) {
+                throw new IllegalStateException("Estado inconsistente en P1 oficial voraz local: coste "
+                        + cVorOficial[0]);
+            }
+
+            long[] tOficial = medirTiempos(mapa, 1);
+            long[] tVorOficial = medirTiempos(mapa, 2);
+            String instOficial = "mapa_" + n + "x" + n;
+            long solVorOficial = (rVorOficial != null) ? 1L : 0L;
+
+            filasCSV[idx++] = filaCSV(instOficial, n, "Hibrido_BT_Poda",
+                    costeCon[0], 1L, metCon[0], "N/A", tOficial);
+            filasCSV[idx] = filaCSV(instOficial, n, "Voraz_Local",
+                    cVorOficial[0], solVorOficial, mVorOficial[0], "0", tVorOficial);
+        }
+
+        return filasCSV;
     }
 
     /**
@@ -73,8 +194,7 @@ public final class ComparativaRutaMaestra {
     }
 
     /**
-     * Heurística voraz local en 4 direcciones: avanza siempre al vecino no visitado
-     * de menor intensidad (puede quedar atrapada sin alcanzar el destino).
+     * Heurística voraz local en 4 direcciones sin registro de métricas.
      *
      * @param mapa     matriz cuadrada {@code N x N} de enteros no negativos.
      * @param costeOut array {@code long[]} donde se devuelve el coste, o {@code -1L} si se atasca.
@@ -82,8 +202,32 @@ public final class ComparativaRutaMaestra {
      * @throws IllegalArgumentException si {@code mapa} o {@code costeOut} no son válidos.
      */
     public static int[][] resolverVorazLocal(int[][] mapa, long[] costeOut) {
+        return resolverVorazLocal(mapa, costeOut, null);
+    }
+
+    /**
+     * Heurística voraz local en 4 direcciones: avanza siempre al vecino no visitado
+     * de menor intensidad (puede quedar atrapada sin alcanzar el destino).
+     *
+     * @param mapa     matriz cuadrada {@code N x N} de enteros no negativos.
+     * @param costeOut array {@code long[]} donde se devuelve el coste, o {@code -1L} si se atasca.
+     * @param metricas array opcional ({@code null} al cronometrar): {@code [0]} guarda
+     *                 el número de celdas/estados visitados (incluida la raíz {@code (0,0)}).
+     * @return ruta {@code int[k][2]} encontrada, o {@code null} si queda encerrada.
+     * @throws IllegalArgumentException si {@code mapa} o {@code costeOut} no son válidos.
+     */
+    public static int[][] resolverVorazLocal(int[][] mapa, long[] costeOut, long[] metricas) {
         RutaMaestra.validarMapa(mapa);
         RutaMaestra.validarSalidaCoste(costeOut);
+
+        if (metricas != null) {
+            for (int i = 0; i < metricas.length; i++) {
+                metricas[i] = 0L;
+            }
+            if (metricas.length >= 1) {
+                metricas[0] = 1L; // Cuenta el estado raíz (0,0).
+            }
+        }
 
         int n = mapa.length;
         if (n == 1) {
@@ -129,6 +273,9 @@ public final class ComparativaRutaMaestra {
             rutaF[len] = f;
             rutaC[len] = c;
             len++;
+            if (metricas != null && metricas.length >= 1) {
+                metricas[0]++;
+            }
             coste += mejorVal;
         }
 
@@ -155,6 +302,75 @@ public final class ComparativaRutaMaestra {
             System.arraycopy(mapa[i], 0, sub[i], 0, k);
         }
         return sub;
+    }
+
+    /**
+     * Calienta la JVM 3 iteraciones y cronometra 20 vueltas en nanosegundos sin contadores.
+     *
+     * @param mapa matriz cuadrada {@code N x N} a evaluar.
+     * @param tipo {@code 0} = BT sin poda, {@code 1} = Híbrido BT con poda ({@link RutaMaestra}),
+     *             {@code 2} = Voraz local en 4 direcciones.
+     * @return array {@code {tiempoMinNs, tiempoMediaNs}}.
+     */
+    private static long[] medirTiempos(int[][] mapa, int tipo) {
+        long[] costeTmp = new long[1];
+        for (int i = 0; i < CALENTAMIENTO_JVM; i++) {
+            int[][] r = ejecutarTipo(mapa, costeTmp, tipo);
+            sumideroBenchmark += costeTmp[0] + (r != null ? r.length : 0);
+        }
+
+        long mejor = Long.MAX_VALUE;
+        long suma = 0L;
+        for (int i = 0; i < VUELTAS_MEDICION; i++) {
+            long t0 = System.nanoTime();
+            int[][] r = ejecutarTipo(mapa, costeTmp, tipo);
+            long dt = System.nanoTime() - t0;
+            sumideroBenchmark += costeTmp[0] + (r != null ? r.length : 0);
+            suma += dt;
+            if (dt < mejor) {
+                mejor = dt;
+            }
+        }
+        long media = Math.round((double) suma / VUELTAS_MEDICION);
+        return new long[]{mejor, media};
+    }
+
+    /**
+     * Ejecuta la estrategia indicada por su código numérico sin registro de métricas.
+     *
+     * @param mapa     matriz cuadrada {@code N x N} de intensidades.
+     * @param costeOut array {@code long[1]} de salida para el coste.
+     * @param tipo     {@code 0} = BT sin poda, {@code 1} = Híbrido BT con poda,
+     *                 {@code 2} = Voraz local en 4 direcciones.
+     * @return ruta devuelta por la estrategia ejecutada, o {@code null} si el voraz local se atasca.
+     */
+    private static int[][] ejecutarTipo(int[][] mapa, long[] costeOut, int tipo) {
+        if (tipo == 0) {
+            return resolverBacktrackingSinPoda(mapa, costeOut, null);
+        }
+        if (tipo == 1) {
+            return RutaMaestra.resolver(mapa, costeOut, null);
+        }
+        return resolverVorazLocal(mapa, costeOut, null);
+    }
+
+    /**
+     * Formatea una fila CSV para el Problema 1 respetando la cabecera unificada de {@code Main}.
+     *
+     * @param inst         nombre de la instancia (p. ej. {@code mapa_4x4}).
+     * @param n            lado {@code N} del mapa.
+     * @param alg          nombre de la estrategia.
+     * @param coste        coste obtenido ({@code -1} si el voraz local no alcanza el destino).
+     * @param soluciones   número de caminos evaluados o soluciones devueltas ({@code 0} si falla).
+     * @param estados      nodos/estados explorados.
+     * @param ramasPodadas ramas podadas ({@code "0"} sin poda/voraz o {@code "N/A"} si no se exporta).
+     * @param t            array {@code {tiempoMinNs, tiempoMediaNs}}.
+     * @return línea formateada para {@code datos/comparacion.csv}.
+     */
+    private static String filaCSV(String inst, int n, String alg, long coste,
+                                  long soluciones, long estados, String ramasPodadas, long[] t) {
+        return "P1," + inst + "," + n + "," + alg + "," + coste + "," + soluciones + ","
+                + estados + "," + ramasPodadas + "," + t[0] + "," + t[1];
     }
 
     /**

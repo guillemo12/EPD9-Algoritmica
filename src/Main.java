@@ -19,14 +19,6 @@ public class Main {
     /** Ruta relativa del fichero unificado de comparaciones. */
     private static final String RUTA_COMPARACION = "datos/comparacion.csv";
 
-    /** Iteraciones obligatorias de calentamiento de la JVM antes de cronometrar. */
-    private static final int ITER_CALENTAMIENTO = 3;
-    /** Iteraciones medidas para calcular el tiempo minimo y medio. */
-    private static final int ITER_MEDICION = 20;
-
-    /** Acumulador volatil para evitar que el JIT descarte las llamadas cronometradas. */
-    private static volatile long sumideroBenchmark;
-
     /**
      * Ejecuta con un unico Run los problemas implementados y genera {@code datos/comparacion.csv}.
      *
@@ -40,8 +32,8 @@ public class Main {
             int[] alimento = GestorCSV.leerCoordenadaUnica(RUTA_ALIMENTO, n);
             int[][] camaras = GestorCSV.leerCamaras(RUTA_CAMARAS, n);
 
-            // 2. Ejecutar Problema 1 (La Ruta Maestra de Twilight - solucion elegida)
-            String[] filasP1 = ejecutarProblema1(mapa, alimento, camaras);
+            // 2. Ejecutar Problema 1 (La Ruta Maestra de Twilight: Hibrido BT Poda vs BT Sin Poda)
+            String[] filasP1 = ComparativaRutaMaestra.ejecutarYComparar(mapa, alimento, camaras);
 
             // 3. Ejecutar Problema 2 (Los Corredores Vigilados por Anya)
             String[] filasP2 = CorredoresVigilados.ejecutarYComparar(mapa, alimento, camaras);
@@ -61,61 +53,6 @@ public class Main {
         } catch (IOException | IllegalArgumentException | IllegalStateException e) {
             System.err.println("Error al ejecutar el proyecto: " + e.getMessage());
         }
-    }
-
-    /**
-     * Resuelve, verifica, visualiza y cronometra el Problema 1 con la estrategia
-     * elegida ({@link RutaMaestra#resolver}) sobre el mapa cargado.
-     *
-     * @param mapa     matriz cuadrada {@code N x N} cargada desde {@code datos/mapa.csv}.
-     * @param alimento coordenada {@code {fila, columna}} del alimento.
-     * @param camaras  coordenadas {@code int[m][2]} de las camaras.
-     * @return array {@code String[1]} con la fila CSV del Problema 1.
-     * @throws IllegalStateException si la ruta obtenida no supera las invariantes.
-     */
-    private static String[] ejecutarProblema1(int[][] mapa, int[] alimento, int[][] camaras) {
-        int n = mapa.length;
-        long[] costeOut = new long[1];
-        long[] metricas = new long[1];
-
-        // 1. Resolucion con conteo de nodos y verificacion previa a la medicion
-        int[][] rutaOpt = RutaMaestra.resolver(mapa, costeOut, metricas);
-        long costeOptimo = costeOut[0];
-        if (!RutaMaestra.verificarRuta(mapa, rutaOpt, costeOptimo)) {
-            throw new IllegalStateException(
-                    "La ruta devuelta por RutaMaestra.resolver no supera verificarRuta.");
-        }
-
-        // 2. Visualizacion por consola
-        VisualizadorMapa.mostrarResultado(
-                "Problema 1 - La Ruta Maestra de Twilight (Hibrido: Voraz + BT con poda)",
-                mapa, rutaOpt, costeOptimo, alimento, camaras, metricas[0], 1L);
-
-        // 3. Calentamiento JVM (3 iteraciones) y medicion limpia (metricas = null)
-        long[] costeTmp = new long[1];
-        for (int w = 0; w < ITER_CALENTAMIENTO; w++) {
-            int[][] r = RutaMaestra.resolver(mapa, costeTmp, null);
-            sumideroBenchmark += costeTmp[0] + r.length;
-        }
-
-        long minNs = Long.MAX_VALUE;
-        long sumaNs = 0L;
-        for (int rep = 0; rep < ITER_MEDICION; rep++) {
-            long inicio = System.nanoTime();
-            int[][] r = RutaMaestra.resolver(mapa, costeTmp, null);
-            long duracion = System.nanoTime() - inicio;
-            sumideroBenchmark += costeTmp[0] + r.length;
-            if (duracion < minNs) {
-                minNs = duracion;
-            }
-            sumaNs += duracion;
-        }
-        long mediaNs = Math.round((double) sumaNs / ITER_MEDICION);
-
-        // RutaMaestra solo exporta nodos explorados en metricas[0]; ramas_podadas queda en N/A.
-        String fila = "P1,mapa_" + n + "x" + n + "," + n + ",Hibrido_BT_Poda,"
-                + costeOptimo + ",1," + metricas[0] + ",N/A," + minNs + "," + mediaNs;
-        return new String[]{fila};
     }
 
     /**
