@@ -283,7 +283,7 @@ public class ReinaHormiga {
      */
     private static void verificarContraejemploVoraz() {
         // 5 camaras en la fila 2: Voraz hace 0->1->2->4->3->0 (coste 12),
-        // mientras el optimo hace 0->1->3->4->2->0 (coste 10).
+        // mientras el optimo hace 0->1->3->2->4->0 (coste 10).
         int[][] cam = {{2, 2}, {2, 3}, {2, 1}, {2, 5}, {2, 0}};
         long[][] d = construirMatrizDistancias(cam);
         int[] cSin = new int[5], cCon = new int[5], cVor = new int[5];
@@ -297,8 +297,6 @@ public class ReinaHormiga {
         if (mSin[COSTE] != mCon[COSTE] || mCon[COSTE] >= mVor[COSTE]) {
             throw new IllegalStateException("Fallo en verificacion de contraejemplo TSP.");
         }
-        System.out.println("Verificacion P4 (contraejemplo 5 camaras: optimo=" + mCon[COSTE]
-                + " < voraz=" + mVor[COSTE] + "): OK\n");
     }
 
     /**

@@ -250,7 +250,6 @@ public class CorredoresVigilados {
         if (s2[COSTE] != 2 || s2[RUTAS_OPTIMAS] != 2 || contarMarcadas(j2) != 4) {
             throw new IllegalStateException("Fallo en verificacion P2 (3x3 ceros).");
         }
-        System.out.println("Verificacion P2 (3x3 empate K=2 y 3x3 con ceros): OK\n");
     }
 
     /**

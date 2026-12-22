@@ -295,7 +295,6 @@ public class ColoniaSuprema {
                 || buscarTodasSoluciones(mSin, 100, null, true)[SOLUCIONES] != 0) {
             throw new IllegalStateException("Fallo en instancias verificables de P3.");
         }
-        System.out.println("Verificacion P3 (M=0 vacio, ceros por coordenada y M imposible): OK\n");
     }
 
     /**
