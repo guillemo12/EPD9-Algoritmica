@@ -7,9 +7,7 @@
  *
  * Metodos principales:
  * - buscarUnaSolucion: se detiene al encontrar la primera solucion valida.
- * - buscarTodasSoluciones: enumera todos los subconjuntos que suman M (decidiendo hasta el
- *   final para contar bien las combinaciones con ceros). Con poda + ordenacion descendente
- *   reduce ~98,7% los estados en N = 4 (M = 15).
+ * - buscarTodasSoluciones: enumera todos los subconjuntos que suman M.
  */
 public class ColoniaSuprema {
 
@@ -23,16 +21,16 @@ public class ColoniaSuprema {
     /** Indice del total de ramas podadas. */
     public static final int PODAS = 2;
 
-    /** Iteraciones de calentamiento de la JVM indicadas en la EPD 9. */
+    /** Iteraciones de calentamiento de la JVM. */
     private static final int CALENTAMIENTO_JVM = 3;
-    /** Vueltas cronometradas para calcular el minimo (vuelta menor) y la media. */
+    /** Vueltas cronometradas para medir el tiempo. */
     private static final int VUELTAS_MEDICION = 20;
 
     /**
      * Busca un subconjunto de celdas que sume exactamente M y para en la primera solucion.
      *
      * @param mapa matriz cuadrada N x N de intensidades no negativas
-     * @param m suma objetivo (M &gt;= 0)
+     * @param m suma objetivo (entero no negativo)
      * @param seleccion matriz booleana donde se marca el subconjunto encontrado
      * @param usarPoda true para activar podas y ordenacion descendente; false para sin poda
      * @return array de metricas {soluciones, estados, podas}
@@ -67,8 +65,8 @@ public class ColoniaSuprema {
      * @param v vector de intensidades
      * @param m suma objetivo
      * @param k etapa actual
-     * @param suma suma acumulada en long hasta k (evita desbordamiento de int)
-     * @param resto suma en long de los elementos pendientes desde k hasta el final
+     * @param suma suma acumulada hasta k
+     * @param resto suma de los elementos pendientes desde k hasta el final
      * @param x vector binario de decision
      * @param usarPoda indica si se aplican podas por exceso y defecto
      * @param met contadores de ejecucion
@@ -105,7 +103,7 @@ public class ColoniaSuprema {
      * Enumera todos los subconjuntos del mapa cuya suma sea exactamente M.
      *
      * @param mapa matriz cuadrada N x N de intensidades no negativas
-     * @param m suma objetivo (M &gt;= 0)
+     * @param m suma objetivo (entero no negativo)
      * @param ejemplo matriz opcional para guardar la primera solucion hallada (puede ser null)
      * @param usarPoda true para activar podas y ordenacion descendente; false para sin poda
      * @return array de metricas {totalSoluciones, estados, podas}
@@ -140,8 +138,8 @@ public class ColoniaSuprema {
      * @param col columnas originales de cada celda
      * @param m suma objetivo
      * @param k etapa actual
-     * @param suma suma acumulada en long hasta k (evita desbordamiento de int)
-     * @param resto suma en long de los elementos pendientes
+     * @param suma suma acumulada hasta k
+     * @param resto suma de los elementos pendientes
      * @param x vector binario de decision
      * @param ejemplo matriz opcional para guardar la primera solucion
      * @param usarPoda indica si se aplican podas por exceso y defecto
@@ -247,7 +245,7 @@ public class ColoniaSuprema {
      *
      * @param mapa matriz de intensidades
      * @param m suma objetivo
-     * @throws IllegalArgumentException si el mapa no es valido o M &lt; 0
+     * @throws IllegalArgumentException si el mapa no es valido o M es negativo
      */
     private static void validarEntrada(int[][] mapa, int m) {
         RutaMaestra.validarMapa(mapa);
@@ -341,13 +339,13 @@ public class ColoniaSuprema {
     }
 
     /**
-     * Aplana la matriz N x N en tres arrays paralelos y devuelve la suma total en long.
+     * Aplana la matriz N x N en tres arrays paralelos y devuelve la suma total.
      *
      * @param mapa matriz original
      * @param val array de salida con las intensidades
      * @param fil array de salida con las filas originales
      * @param col array de salida con las columnas originales
-     * @return suma total de intensidades del mapa en long (evita desbordamiento de int)
+     * @return suma total de intensidades del mapa
      */
     private static long aplanarMapa(int[][] mapa, int[] val, int[] fil, int[] col) {
         int n = mapa.length, idx = 0;

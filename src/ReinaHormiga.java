@@ -6,11 +6,9 @@
  * una vez y regrese a la primera.
  *
  * Estrategias implementadas:
- * - resolverBacktracking(..., false): enumeracion exacta sin poda fijando la camara 0 (O((k-1)!)).
- * - resolverBacktracking(..., true): backtracking exacto con cota inicial voraz y poda por
- *   cota inferior admisible (aristas restantes * arista minima).
- * - resolverVoraz: heuristica del Vecino Mas Cercano en O(k^2), escalable pero no garantiza
- *   el optimo global.
+ * - resolverBacktracking(..., false): backtracking sin poda fijando la camara 0.
+ * - resolverBacktracking(..., true): backtracking con cota inicial voraz y poda por cota inferior.
+ * - resolverVoraz: heuristica del Vecino Mas Cercano.
  */
 public class ReinaHormiga {
 
@@ -21,16 +19,16 @@ public class ReinaHormiga {
     /** Indice del numero de ramas podadas en el array de metricas. */
     public static final int PODAS = 2;
 
-    /** Iteraciones de calentamiento de la JVM indicadas en la EPD 9. */
+    /** Iteraciones de calentamiento de la JVM. */
     private static final int CALENTAMIENTO_JVM = 3;
-    /** Vueltas cronometradas para calcular el minimo (vuelta menor) y la media. */
+    /** Vueltas cronometradas para medir el tiempo. */
     private static final int VUELTAS_MEDICION = 20;
 
     /**
-     * Construye la matriz de distancias Manhattan en long entre todas las parejas de camaras.
+     * Construye la matriz de distancias Manhattan entre todas las parejas de camaras.
      *
      * @param camaras matriz int[k][2] con las coordenadas (fila, columna) de cada camara
-     * @return matriz simetrica long[k][k] con diagonal cero y distancias Manhattan sin desbordamiento
+     * @return matriz simetrica con diagonal cero y distancias Manhattan
      * @throws IllegalArgumentException si camaras es nula o vacia
      */
     public static long[][] construirMatrizDistancias(int[][] camaras) {
@@ -53,7 +51,7 @@ public class ReinaHormiga {
     /**
      * Resuelve el TSP de forma exacta mediante backtracking fijando la camara 0 como origen.
      *
-     * @param dist matriz cuadrada de distancias Manhattan en long entre camaras
+     * @param dist matriz cuadrada de distancias Manhattan entre camaras
      * @param mejorCiclo array int[k] donde se guarda el orden optimo de visita
      * @param usarPoda true para usar cota inicial voraz y poda por cota inferior; false sin poda
      * @return array de metricas {costeOptimo, estadosExplorados, ramasPodadas}
@@ -68,7 +66,6 @@ public class ReinaHormiga {
             return met;
         }
 
-        // Si usamos poda, arrancamos con la solucion voraz como cota superior inicial
         if (usarPoda) {
             long[] metVoraz = resolverVoraz(dist, mejorCiclo);
             met[COSTE] = metVoraz[COSTE];
@@ -89,7 +86,7 @@ public class ReinaHormiga {
     /**
      * Recursion de backtracking para explorar permutaciones de camaras fijando la 0 al inicio.
      *
-     * @param dist matriz de distancias Manhattan en long
+     * @param dist matriz de distancias Manhattan
      * @param nivel numero de camaras ya colocadas en cicloActual
      * @param ultima indice de la ultima camara visitada
      * @param costeActual coste acumulado hasta ultima
@@ -143,7 +140,7 @@ public class ReinaHormiga {
      * parte de la camara 0 y en cada paso elige la camara no visitada mas cercana en
      * distancia Manhattan (desempate por menor indice), cerrando el ciclo al final.
      *
-     * @param dist matriz de distancias Manhattan en long entre camaras
+     * @param dist matriz de distancias Manhattan entre camaras
      * @param ciclo array int[k] donde se guarda el orden de visita encontrado
      * @return array de metricas {costeTotal, estadosExplorados, 0}
      */
@@ -174,7 +171,6 @@ public class ReinaHormiga {
             met[ESTADOS]++;
         }
 
-        // Cerrar el ciclo regresando a la camara inicial 0
         coste += dist[actual][0];
         met[COSTE] = coste;
         return met;
@@ -184,7 +180,7 @@ public class ReinaHormiga {
      * Verifica que un ciclo visita cada camara exactamente una vez, comienza en 0
      * y su coste geometrico Manhattan coincide con el coste esperado.
      *
-     * @param dist matriz de distancias Manhattan en long
+     * @param dist matriz de distancias Manhattan
      * @param ciclo orden de visita de las camaras
      * @param costeEsperado coste reportado por el algoritmo
      * @param etiqueta nombre de la prueba para mensajes de error
@@ -241,7 +237,6 @@ public class ReinaHormiga {
 
         verificarContraejemploVoraz();
 
-        // Escalabilidad en subconjuntos de camaras de tamanos 2, 3 y 4 (indicaciones EPD 9)
         int maxTam = Math.min(k, 4);
         int numTams = maxTam >= 2 ? (maxTam - 1) : 1;
         String[] filasCSV = new String[numTams * 3];
@@ -388,7 +383,7 @@ public class ReinaHormiga {
     /**
      * Devuelve la distancia minima entre dos camaras distintas en la matriz de distancias.
      *
-     * @param dist matriz cuadrada de distancias en long
+     * @param dist matriz cuadrada de distancias
      * @return menor distancia fuera de la diagonal
      */
     private static long aristaMinima(long[][] dist) {

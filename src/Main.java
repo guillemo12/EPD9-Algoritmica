@@ -2,11 +2,9 @@ import java.io.IOException;
 
 /**
  * Punto de entrada unico del proyecto (EPD 9: Operacion Strix).
- * <p>
- * Carga los datos de referencia desde la carpeta {@code datos/} con rutas relativas,
- * ejecuta los 4 problemas de la práctica (P1 Ruta Maestra, P2 Corredores Vigilados,
- * P3 Colonia Suprema y P4 Reina Hormiga) mostrando las visualizaciones pedidas por el
- * enunciado, y guarda la comparativa experimental unificada en {@code datos/comparacion.csv}.
+ *
+ * Carga los datos de referencia desde datos/, ejecuta los 4 problemas mostrando las
+ * visualizaciones y guarda las comparativas en datos/comparacion.csv y datos/verificacion.csv.
  */
 public class Main {
 
@@ -22,36 +20,25 @@ public class Main {
     private static final String RUTA_VERIFICACION = "datos/verificacion.csv";
 
     /**
-     * Ejecuta con un unico Run los problemas implementados y genera {@code datos/comparacion.csv}
-     * y {@code datos/verificacion.csv}.
+     * Ejecuta los 4 problemas y genera datos/comparacion.csv y datos/verificacion.csv.
      *
-     * @param args argumentos de entrada (no se usan; las rutas son relativas en {@code datos/}).
+     * @param args argumentos de entrada (no se usan)
      */
     public static void main(String[] args) {
         try {
-            // 1. Cargar los datos de referencia desde datos/
             int[][] mapa = GestorCSV.leerMapaCuadrado(RUTA_MAPA);
             int n = mapa.length;
             int[] alimento = GestorCSV.leerCoordenadaUnica(RUTA_ALIMENTO, n);
             int[][] camaras = GestorCSV.leerCamaras(RUTA_CAMARAS, n);
 
-            // 2. Ejecutar Problema 1 (La Ruta Maestra de Twilight: Hibrido BT Poda vs BT Sin Poda)
             String[] filasP1 = ComparativaRutaMaestra.ejecutarYComparar(mapa, alimento, camaras);
-
-            // 3. Ejecutar Problema 2 (Los Corredores Vigilados por Anya)
             String[] filasP2 = CorredoresVigilados.ejecutarYComparar(mapa, alimento, camaras);
-
-            // 4. Ejecutar Problema 3 (La Colonia Suprema - Subset Sum)
             String[] filasP3 = ColoniaSuprema.ejecutarYComparar(mapa, alimento, camaras);
-
-            // 5. Ejecutar Problema 4 (El Recorrido de la Reina Hormiga - TSP)
             String[] filasP4 = ReinaHormiga.ejecutarYComparar(mapa, alimento, camaras);
 
-            // 6. Unificar todas las comparaciones en datos/comparacion.csv
             String[] todasLasFilas = unirFilasCSV(filasP1, filasP2, filasP3, filasP4);
             GestorCSV.escribirLineasCSV(RUTA_COMPARACION, todasLasFilas);
 
-            // 7. Guardar las pruebas de verificacion y soluciones de todos los tamanos en datos/verificacion.csv
             String[] filasVerif = generarVerificacionesCSV(mapa, camaras);
             GestorCSV.escribirLineasCSV(RUTA_VERIFICACION, filasVerif);
 
@@ -70,7 +57,7 @@ public class Main {
      * @param filasP2 filas generadas por el Problema 2.
      * @param filasP3 filas generadas por el Problema 3.
      * @param filasP4 filas generadas por el Problema 4.
-     * @return array completo listo para escribir en {@code datos/comparacion.csv}.
+     * @return array completo listo para escribir en datos/comparacion.csv
      */
     private static String[] unirFilasCSV(String[] filasP1, String[] filasP2,
                                          String[] filasP3, String[] filasP4) {
@@ -100,12 +87,11 @@ public class Main {
     }
 
     /**
-     * Genera las filas del fichero {@code datos/verificacion.csv} con todas las instancias
-     * pequenas verificables y las rutas/soluciones obtenidas en cada tamano probado.
+     * Genera las filas de datos/verificacion.csv con las instancias verificables y las soluciones por tamano.
      *
-     * @param mapaOficial    mapa cuadrado cargado desde {@code datos/mapa.csv}.
-     * @param camarasOficial camaras cargadas desde {@code datos/camaras.csv}.
-     * @return array de lineas CSV con cabecera incluida.
+     * @param mapaOficial    mapa cuadrado cargado desde datos/mapa.csv
+     * @param camarasOficial camaras cargadas desde datos/camaras.csv
+     * @return array de lineas CSV con cabecera incluida
      */
     private static String[] generarVerificacionesCSV(int[][] mapaOficial, int[][] camarasOficial) {
         String[] buf = new String[32];
@@ -115,7 +101,7 @@ public class Main {
         int n = mapaOficial.length;
         int maxTam = Math.min(n, ComparativaRutaMaestra.LIMITE_N_SIN_PODA);
 
-        // --- Problema 1: submapas 2..4 + contraejemplo voraz 3x3 ---
+        // Problema 1
         for (int tam = 2; tam <= maxTam; tam++) {
             int[][] sub = (tam == n) ? mapaOficial : ComparativaRutaMaestra.extraerSubmapa(mapaOficial, tam);
             long[] coste = new long[1];
@@ -133,7 +119,7 @@ public class Main {
                 "optimo=12 < voraz_DA=17", "optimo=" + cOptP1[0] + "; voraz_DA=" + cVorP1[0],
                 formatearRuta(p1Contra, rOptP1), (cOptP1[0] == 12 && cVorP1[0] == 17) ? "OK" : "ERROR");
 
-        // --- Problema 2: submapas 2..4 + mapa_empates_4x4 + 3x3 empate + 3x3 ceros ---
+        // Problema 2
         for (int tam = 2; tam <= maxTam; tam++) {
             int[][] sub = (tam == n) ? mapaOficial : ComparativaRutaMaestra.extraerSubmapa(mapaOficial, tam);
             boolean[][] iSin = new boolean[tam][tam], iCon = new boolean[tam][tam];
@@ -172,7 +158,7 @@ public class Main {
                     formatearSeleccion(mp, iCon, "; "), obt.equals(p2Esp[i]) ? "OK" : "ERROR");
         }
 
-        // --- Problema 3: submapas 2..4 + M=0 vacio + ceros M=5 + M=100 imposible ---
+        // Problema 3
         for (int tam = 2; tam <= maxTam; tam++) {
             int[][] sub = (tam == n) ? mapaOficial : ComparativaRutaMaestra.extraerSubmapa(mapaOficial, tam);
             int mObj = (tam == 2) ? 11 : ColoniaSuprema.M_REFERENCIA;
@@ -200,7 +186,7 @@ public class Main {
         buf[idx++] = filaVerif("P3", "verif_2x2_M100_imposible", formatearMatriz(mSinP3) + "; M=100",
                 "soluciones=0", "soluciones=" + sImp, "Sin solucion", (sImp == 0) ? "OK" : "ERROR");
 
-        // --- Problema 4: 2, 3, 4 camaras oficiales + contraejemplo voraz 5 camaras ---
+        // Problema 4
         int maxCam = Math.min(camarasOficial.length, 4);
         for (int tam = 2; tam <= maxCam; tam++) {
             int[][] subCam = copiarCamaras(camarasOficial, tam);
@@ -239,8 +225,8 @@ public class Main {
      * @param esperado criterio o valor esperado.
      * @param obtenido resultado obtenido al ejecutar el algoritmo.
      * @param solucion ruta, subconjunto o ciclo encontrado.
-     * @param estado   {@code OK} o {@code ERROR}.
-     * @return linea formateada para {@code datos/verificacion.csv}.
+     * @param estado   OK o ERROR
+     * @return linea formateada para datos/verificacion.csv
      */
     private static String filaVerif(String prob, String prueba, String entrada, String esperado,
                                     String obtenido, String solucion, String estado) {
@@ -262,7 +248,7 @@ public class Main {
      * Convierte una matriz cuadrada de enteros en una representacion compacta legible.
      *
      * @param m matriz de intensidades.
-     * @return cadena con formato {@code [[a,b],[c,d]]}.
+     * @return cadena con formato [[a,b],[c,d]]
      */
     private static String formatearMatriz(int[][] m) {
         StringBuilder sb = new StringBuilder("[");
@@ -279,11 +265,11 @@ public class Main {
     }
 
     /**
-     * Formatea una ruta de coordenadas {@code int[k][2]} junto con sus intensidades.
+     * Formatea una ruta de coordenadas junto con sus intensidades.
      *
-     * @param mapa matriz de intensidades.
-     * @param ruta secuencia de coordenadas {@code (fila,col)}.
-     * @return ruta formateada con flechas {@code ->}.
+     * @param mapa matriz de intensidades
+     * @param ruta secuencia de coordenadas (fila,col)
+     * @return ruta formateada con flechas
      */
     private static String formatearRuta(int[][] mapa, int[][] ruta) {
         StringBuilder sb = new StringBuilder();
@@ -300,8 +286,8 @@ public class Main {
      *
      * @param mapa matriz de intensidades.
      * @param sel  matriz booleana de celdas seleccionadas.
-     * @param sep  separador entre celdas (p. ej. {@code "; "} o {@code " + "}).
-     * @return lista formateada o {@code "{} (vacio)"} si no hay celdas marcadas.
+     * @param sep  separador entre celdas
+     * @return lista formateada o "{} (vacio)" si no hay celdas marcadas
      */
     private static String formatearSeleccion(int[][] mapa, boolean[][] sel, String sep) {
         StringBuilder sb = new StringBuilder();
@@ -317,10 +303,10 @@ public class Main {
     }
 
     /**
-     * Formatea un array de coordenadas de camaras como {@code C0(f,c); C1(f,c); ...}.
+     * Formatea un array de coordenadas de camaras.
      *
-     * @param camaras matriz {@code int[k][2]} de coordenadas.
-     * @return representacion legible de las camaras.
+     * @param camaras matriz de coordenadas
+     * @return representacion legible de las camaras
      */
     private static String formatearCamaras(int[][] camaras) {
         StringBuilder sb = new StringBuilder();
@@ -353,11 +339,11 @@ public class Main {
     }
 
     /**
-     * Copia las primeras {@code tam} camaras en una nueva matriz {@code int[tam][2]}.
+     * Copia las primeras tam camaras en una nueva matriz.
      *
-     * @param camaras matriz original de camaras.
-     * @param tam     cantidad de camaras a copiar.
-     * @return subconjunto de camaras copiado.
+     * @param camaras matriz original de camaras
+     * @param tam     cantidad de camaras a copiar
+     * @return subconjunto de camaras copiado
      */
     private static int[][] copiarCamaras(int[][] camaras, int tam) {
         int[][] sub = new int[tam][2];
@@ -369,10 +355,10 @@ public class Main {
     }
 
     /**
-     * Cuenta cuantas posiciones estan a {@code true} en una matriz booleana.
+     * Cuenta cuantas posiciones estan a true en una matriz booleana.
      *
-     * @param m matriz booleana.
-     * @return numero de celdas marcadas.
+     * @param m matriz booleana
+     * @return numero de celdas marcadas
      */
     private static int contarTrue(boolean[][] m) {
         int c = 0;

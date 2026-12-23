@@ -5,10 +5,8 @@
  * desde (0,0) hasta (N-1,N-1), incluyendo inicio y destino (los ceros no permiten repetir celdas).
  *
  * Metodos principales:
- * - resolverSinPoda: backtracking exhaustivo (referencia exacta; solo ligeramente mas rapido
- *   en N = 2 o 3 por menor sobrecarga).
- * - resolverConPoda: backtracking con cota inicial voraz, ordenacion local de vecinos y poda
- *   estricta por cota inferior admisible Manhattan (elegido; reduce ~98% de estados en N >= 4).
+ * - resolverSinPoda: backtracking exhaustivo sin poda.
+ * - resolverConPoda: backtracking con cota inicial voraz, ordenacion de vecinos y poda estricta.
  */
 public class CorredoresVigilados {
 
@@ -23,9 +21,9 @@ public class CorredoresVigilados {
     /** Indice de ramas podadas en el array de metricas. */
     public static final int PODAS = 4;
 
-    /** Iteraciones de calentamiento de la JVM indicadas en la EPD 9. */
+    /** Iteraciones de calentamiento de la JVM. */
     private static final int CALENTAMIENTO_JVM = 3;
-    /** Vueltas cronometradas para calcular el minimo (vuelta menor) y la media. */
+    /** Vueltas cronometradas para medir el tiempo. */
     private static final int VUELTAS_MEDICION = 20;
 
     /**
@@ -111,7 +109,6 @@ public class CorredoresVigilados {
             return;
         }
 
-        // Recopilar vecinos validos (hasta 4) y ordenarlos si la poda esta activa
         int[] candF = new int[4], candC = new int[4];
         int numCand = 0;
         for (int k = 0; k < 4; k++) {
@@ -142,7 +139,7 @@ public class CorredoresVigilados {
             if (usarPoda) {
                 long cota = (nf == n - 1 && nc == n - 1) ? 0
                         : (long) ((n - 1 - nf) + (n - 1 - nc) - 1) * minMapa + costeDest;
-                // Poda estricta (>): nunca descarta rutas empatadas ni con ceros
+                // Poda estricta (>) para no descartar empates
                 if (nuevoCoste + cota > met[COSTE]) {
                     met[PODAS]++;
                     continue;
