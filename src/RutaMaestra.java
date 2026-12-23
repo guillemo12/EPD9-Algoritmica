@@ -11,6 +11,12 @@
  */
 public final class RutaMaestra {
 
+    /** Índice del número de nodos/estados explorados en el array de métricas. */
+    public static final int ESTADOS = 0;
+
+    /** Índice del número de ramas podadas en el array de métricas. */
+    public static final int PODAS = 1;
+
     /** Desplazamientos de fila para los 4 movimientos: Arriba, Abajo, Izquierda, Derecha. */
     static final int[] DF = {-1, 1, 0, 0};
 
@@ -27,8 +33,9 @@ public final class RutaMaestra {
      *
      * @param mapa     matriz cuadrada {@code N x N} de enteros no negativos.
      * @param costeOut array {@code long[]} de al menos 1 posición para devolver el coste mínimo.
-     * @param metricas array opcional ({@code null} al cronometrar); {@code metricas[0]} guarda
-     *                 los nodos/estados explorados.
+     * @param metricas array opcional ({@code null} al cronometrar); {@code metricas[ESTADOS]}
+     *                 guarda los nodos/estados explorados y {@code metricas[PODAS]} (si
+     *                 {@code length >= 2}) las ramas podadas.
      * @return matriz {@code int[k][2]} con la secuencia {@code {fila, columna}} óptima.
      * @throws IllegalArgumentException si {@code mapa} o {@code costeOut} no son válidos.
      */
@@ -42,14 +49,14 @@ public final class RutaMaestra {
             for (int i = 0; i < metricas.length; i++) {
                 metricas[i] = 0L;
             }
-            if (metricas.length >= 1) {
-                nodosOut = metricas;
-                nodosOut[0] = 1L; // Cuenta el estado raíz (0,0).
-            }
+            nodosOut = metricas;
         }
 
         // Caso base N = 1: inicio y destino coinciden en (0,0).
         if (n == 1) {
+            if (nodosOut != null && nodosOut.length >= 1) {
+                nodosOut[ESTADOS] = 1L;
+            }
             costeOut[0] = mapa[0][0];
             return new int[][]{{0, 0}};
         }
@@ -71,6 +78,14 @@ public final class RutaMaestra {
 
         // Poda inmediata en la raíz si el mínimo teórico ya alcanza mejorCoste.
         if (calcularCotaInferior(mapa[0][0], 2 * (n - 1), minInterior, costeDestino) >= mejorCoste[0]) {
+            if (nodosOut != null) {
+                if (nodosOut.length >= 1) {
+                    nodosOut[ESTADOS] = 1L;
+                }
+                if (nodosOut.length >= 2) {
+                    nodosOut[PODAS] = 1L;
+                }
+            }
             costeOut[0] = mejorCoste[0];
             return empaquetarRuta(mejorF, mejorC, mejorLen[0]);
         }
@@ -254,13 +269,18 @@ public final class RutaMaestra {
      * @param mejorC       columnas de la mejor ruta encontrada.
      * @param mejorLen     array de longitud 1 con la longitud de la mejor ruta.
      * @param mejorCoste   array de longitud 1 con el menor coste hallado.
-     * @param nodosOut     contador opcional de nodos explorados ({@code null} para omitir).
+     * @param nodosOut     contadores opcionales ({@code null} para omitir): {@code [ESTADOS]}
+     *                     estados explorados sin contar ramas podadas y {@code [PODAS]} ramas podadas.
      */
     private static void btPoda(int[][] mapa, boolean[][] visitado, int f, int c, long costeActual,
                                int prof, int minInterior, int costeDestino,
                                int[] rutaF, int[] rutaC, int[] mejorF, int[] mejorC,
                                int[] mejorLen, long[] mejorCoste, long[] nodosOut) {
         int n = mapa.length;
+        if (nodosOut != null && nodosOut.length >= 1) {
+            nodosOut[ESTADOS]++;
+        }
+
         // Arrays para ordenar vecinos.
         int[] vecF = new int[4];
         int[] vecC = new int[4];
@@ -270,12 +290,12 @@ public final class RutaMaestra {
             int nf = vecF[i];
             int nc = vecC[i];
             long nuevoCoste = costeActual + mapa[nf][nc];
-            if (nodosOut != null) {
-                nodosOut[0]++;
-            }
 
             // Destino alcanzado: actualiza mejor solución sin realizar otra llamada recursiva.
             if (nf == n - 1 && nc == n - 1) {
+                if (nodosOut != null && nodosOut.length >= 1) {
+                    nodosOut[ESTADOS]++;
+                }
                 if (nuevoCoste < mejorCoste[0]) {
                     mejorCoste[0] = nuevoCoste;
                     System.arraycopy(rutaF, 0, mejorF, 0, prof + 1);
@@ -290,6 +310,9 @@ public final class RutaMaestra {
             // Poda por cota inferior admisible (no puede mejorar mejorCoste).
             int dist = (n - 1 - nf) + (n - 1 - nc);
             if (calcularCotaInferior(nuevoCoste, dist, minInterior, costeDestino) >= mejorCoste[0]) {
+                if (nodosOut != null && nodosOut.length >= 2) {
+                    nodosOut[PODAS]++;
+                }
                 continue;
             }
 

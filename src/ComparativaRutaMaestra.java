@@ -19,9 +19,6 @@ public final class ComparativaRutaMaestra {
     /** Vueltas cronometradas para calcular el mínimo y la media. */
     private static final int VUELTAS_MEDICION = 20;
 
-    /** Acumulador volátil para evitar que el JIT descarte las llamadas cronometradas. */
-    private static volatile long sumideroBenchmark;
-
     /** Constructor privado para impedir la instanciación de esta clase de utilidades. */
     private ComparativaRutaMaestra() {
     }
@@ -45,7 +42,7 @@ public final class ComparativaRutaMaestra {
 
         // 1. Solución elegida (Híbrido: Voraz + BT con poda) — única salida por consola.
         long[] costeCon = new long[1];
-        long[] metCon = new long[1];
+        long[] metCon = new long[2];
         int[][] rutaCon = RutaMaestra.resolver(mapa, costeCon, metCon);
         if (!RutaMaestra.verificarRuta(mapa, rutaCon, costeCon[0])) {
             throw new IllegalStateException(
@@ -54,7 +51,7 @@ public final class ComparativaRutaMaestra {
 
         VisualizadorMapa.mostrarResultado(
                 "Problema 1 - La Ruta Maestra de Twilight (Hibrido: Voraz + BT con poda)",
-                mapa, rutaCon, costeCon[0], alimento, camaras, metCon[0], 1L);
+                mapa, rutaCon, costeCon[0], alimento, camaras, metCon[RutaMaestra.ESTADOS], 1L);
 
         // 2. Comparativa silenciosa en submapas de lados 2, 3 y 4 (o 1 si N == 1).
         int tamIni = (n == 1) ? 1 : 2;
@@ -68,7 +65,7 @@ public final class ComparativaRutaMaestra {
             int[][] subMapa = extraerSubmapa(mapa, tam);
 
             long[] cCon = new long[1];
-            long[] mCon = new long[1];
+            long[] mCon = new long[2];
             int[][] rCon = RutaMaestra.resolver(subMapa, cCon, mCon);
 
             long[] cSin = new long[1];
@@ -105,9 +102,10 @@ public final class ComparativaRutaMaestra {
             String inst = "mapa_" + tam + "x" + tam;
             long solVor = (rVor != null) ? 1L : 0L;
 
-            filasCSV[idx++] = filaCSV(inst, tam, "Hibrido_BT_Poda", cCon[0], 1L, mCon[0], "N/A", tCon);
-            filasCSV[idx++] = filaCSV(inst, tam, "BT_Sin_Poda", cSin[0], mSin[1], mSin[0], "0", tSin);
-            filasCSV[idx++] = filaCSV(inst, tam, "Voraz_Local", cVor[0], solVor, mVor[0], "0", tVor);
+            filasCSV[idx++] = filaCSV(inst, tam, "Hibrido_BT_Poda", cCon[0], 1L,
+                    mCon[RutaMaestra.ESTADOS], mCon[RutaMaestra.PODAS], tCon);
+            filasCSV[idx++] = filaCSV(inst, tam, "BT_Sin_Poda", cSin[0], mSin[1], mSin[0], 0L, tSin);
+            filasCSV[idx++] = filaCSV(inst, tam, "Voraz_Local", cVor[0], solVor, mVor[0], 0L, tVor);
         }
 
         // Si el mapa oficial supera LIMITE_N_SIN_PODA, registra el elegido y el voraz local.
@@ -129,9 +127,9 @@ public final class ComparativaRutaMaestra {
             long solVorOficial = (rVorOficial != null) ? 1L : 0L;
 
             filasCSV[idx++] = filaCSV(instOficial, n, "Hibrido_BT_Poda",
-                    costeCon[0], 1L, metCon[0], "N/A", tOficial);
+                    costeCon[0], 1L, metCon[RutaMaestra.ESTADOS], metCon[RutaMaestra.PODAS], tOficial);
             filasCSV[idx] = filaCSV(instOficial, n, "Voraz_Local",
-                    cVorOficial[0], solVorOficial, mVorOficial[0], "0", tVorOficial);
+                    cVorOficial[0], solVorOficial, mVorOficial[0], 0L, tVorOficial);
         }
 
         return filasCSV;
@@ -315,24 +313,21 @@ public final class ComparativaRutaMaestra {
     private static long[] medirTiempos(int[][] mapa, int tipo) {
         long[] costeTmp = new long[1];
         for (int i = 0; i < CALENTAMIENTO_JVM; i++) {
-            int[][] r = ejecutarTipo(mapa, costeTmp, tipo);
-            sumideroBenchmark += costeTmp[0] + (r != null ? r.length : 0);
+            ejecutarTipo(mapa, costeTmp, tipo);
         }
 
         long mejor = Long.MAX_VALUE;
         long suma = 0L;
         for (int i = 0; i < VUELTAS_MEDICION; i++) {
             long t0 = System.nanoTime();
-            int[][] r = ejecutarTipo(mapa, costeTmp, tipo);
+            ejecutarTipo(mapa, costeTmp, tipo);
             long dt = System.nanoTime() - t0;
-            sumideroBenchmark += costeTmp[0] + (r != null ? r.length : 0);
             suma += dt;
             if (dt < mejor) {
                 mejor = dt;
             }
         }
-        long media = Math.round((double) suma / VUELTAS_MEDICION);
-        return new long[]{mejor, media};
+        return new long[]{mejor, suma / VUELTAS_MEDICION};
     }
 
     /**
@@ -363,12 +358,12 @@ public final class ComparativaRutaMaestra {
      * @param coste        coste obtenido ({@code -1} si el voraz local no alcanza el destino).
      * @param soluciones   número de caminos evaluados o soluciones devueltas ({@code 0} si falla).
      * @param estados      nodos/estados explorados.
-     * @param ramasPodadas ramas podadas ({@code "0"} sin poda/voraz o {@code "N/A"} si no se exporta).
+     * @param ramasPodadas número de ramas podadas ({@code 0} sin poda/voraz).
      * @param t            array {@code {tiempoMinNs, tiempoMediaNs}}.
      * @return línea formateada para {@code datos/comparacion.csv}.
      */
     private static String filaCSV(String inst, int n, String alg, long coste,
-                                  long soluciones, long estados, String ramasPodadas, long[] t) {
+                                  long soluciones, long estados, long ramasPodadas, long[] t) {
         return "P1," + inst + "," + n + "," + alg + "," + coste + "," + soluciones + ","
                 + estados + "," + ramasPodadas + "," + t[0] + "," + t[1];
     }
